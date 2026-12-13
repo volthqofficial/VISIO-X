@@ -1,0 +1,8 @@
+title = "VISIO-X gitleaks config"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Placeholder env names and documentation paths that are not credentials"
+paths = ['''(^|/)\.env\.example$''']
