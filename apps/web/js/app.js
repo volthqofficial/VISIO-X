@@ -110,18 +110,18 @@
   }
 
   function syncYou() {
-    var themeButton = document.getElementById("theme-toggle");
-    if (themeButton) {
-      var dark = VX.theme.current() !== "light";
-      themeButton.setAttribute("aria-checked", dark ? "true" : "false");
-      themeButton.textContent = dark ? "Dark" : "Light";
+    var appearance = document.getElementById("appearance-value");
+    if (appearance) {
+      var preference = VX.theme.preference ? VX.theme.preference() : "system";
+      appearance.textContent = preference === "light" ? "Light" : preference === "dark" ? "Dark" : "System";
     }
     var mapButton = document.getElementById("you-map-view");
+    var mapValue = document.getElementById("map-view-value");
     var stage = document.getElementById("stage");
     if (mapButton && stage) {
       var globe = stage.dataset.projection !== "mercator";
       mapButton.setAttribute("aria-checked", globe ? "true" : "false");
-      mapButton.textContent = globe ? "Globe" : "Standard";
+      if (mapValue) mapValue.textContent = globe ? "Globe" : "Standard";
     }
   }
 
@@ -305,9 +305,14 @@
     });
   };
   document.getElementById("theme-toggle").addEventListener("click", function () {
-    VX.theme.set(VX.theme.current() === "dark" ? "light" : "dark");
+    var order = ["system", "dark", "light"];
+    var current = VX.theme.preference ? VX.theme.preference() : "system";
+    var next = order[(order.indexOf(current) + 1) % order.length];
+    if (!next) next = "system";
+    VX.theme.set(next);
     syncYou();
   });
+  if (VX.profile) VX.profile.start();
   document.getElementById("you-map-view").addEventListener("click", function () {
     var globe = document.getElementById("stage").dataset.projection !== "mercator";
     VX.map.setProjection(globe ? "mercator" : "globe", true);

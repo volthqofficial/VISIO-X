@@ -25,14 +25,19 @@
     current: function () {
       return document.documentElement.dataset.theme === "light" ? "light" : "dark";
     },
+    preference: function () {
+      return readSaved() || "system";
+    },
     set: function (theme) {
       try {
-        window.localStorage.setItem(KEY, theme);
+        if (theme === "system") window.localStorage.removeItem(KEY);
+        else if (theme === "light" || theme === "dark") window.localStorage.setItem(KEY, theme);
       } catch {
         /* storage can be blocked */
       }
-      apply(theme, "saved");
-      if (VX.onTheme) VX.onTheme(theme);
+      var saved = readSaved();
+      apply(saved || systemTheme(), saved ? "saved" : "system");
+      if (VX.onTheme) VX.onTheme(VX.theme.current());
     },
     start: function () {
       var saved = readSaved();

@@ -13,25 +13,23 @@
 
 .sheet.vx-glass {
   background: rgba(14, 16, 20, 0.72);
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.08);
   box-shadow:
     0 24px 60px rgba(0, 0, 0, 0.45),
-    inset 0 1px 0 rgba(255, 255, 255, 0.18);
+    inset 0 1px 0 rgba(255, 255, 255, 0.16);
 }
 :root[data-theme="light"] .sheet.vx-glass {
   background: rgba(255, 255, 255, 0.78);
-  border-color: rgba(255, 255, 255, 0.72);
+  border-color: rgba(0, 0, 0, 0.06);
   box-shadow:
-    0 24px 60px rgba(0, 0, 0, 0.14),
-    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    0 24px 60px rgba(0, 0, 0, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85);
 }
 .sheet[data-position="EXPANDED"] { z-index: 7; }
-.sheet[data-position="HALF"],
-.sheet[data-position="EXPANDED"] { touch-action: pan-y; }
 
 .sheet[hidden] { display: none; }
 
-.sheet-peek { flex: 0 0 auto; }
+.sheet-peek { flex: 0 0 auto; touch-action: none; }
 
 .sheet-handle {
   align-self: center;
@@ -109,7 +107,7 @@
   padding: 0 16px 16px;
   min-height: 0;
   flex: 1;
-  touch-action: pan-x pan-y;
+  touch-action: pan-y;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior: contain;
 }

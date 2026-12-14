@@ -66,10 +66,10 @@
   border-radius: 32px;
   text-align: center;
   background: rgba(14, 16, 20, 0.72);
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.08);
   box-shadow:
     0 24px 60px rgba(0, 0, 0, 0.45),
-    inset 0 1px 0 rgba(255, 255, 255, 0.18);
+    inset 0 1px 0 rgba(255, 255, 255, 0.16);
 }
 .permission-prompt.vx-pop {
   transform: translate(-50%, calc(-50% + 8px)) scale(0.97);
@@ -82,10 +82,10 @@
 }
 :root[data-theme="light"] .permission-prompt {
   background: rgba(255, 255, 255, 0.78);
-  border-color: rgba(255, 255, 255, 0.72);
+  border-color: rgba(0, 0, 0, 0.06);
   box-shadow:
-    0 24px 60px rgba(0, 0, 0, 0.14),
-    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    0 24px 60px rgba(0, 0, 0, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85);
 }
 .permission-prompt[hidden] { display: none; }
 .permission-prompt h2 { margin: 0 0 8px; font-size: 18px; font-weight: 560; letter-spacing: -0.02em; }

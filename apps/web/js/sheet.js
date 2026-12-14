@@ -7,12 +7,10 @@
   var height = PEEK;
   var motion = { position: PEEK, velocity: 0 };
   var dragVelocity = 0;
-  var lastMoveY = 0;
-  var lastMoveT = 0;
+  var dragStartT = 0;
   var frame = 0;
   var last = 0;
   var dragging = false;
-  var gesture = "resize";
   var originY = 0;
   var originHeight = 0;
   var reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -43,7 +41,8 @@
     return PEEK;
   }
   function nearest(value) {
-    var biased = value + (dragVelocity > 0.45 ? 90 : dragVelocity < -0.45 ? -90 : 0);
+    var bias = dragVelocity > 0.35 ? 200 : dragVelocity < -0.35 ? -320 : 0;
+    var biased = value + bias;
     var options = [
       { position: "COLLAPSED", height: PEEK },
       { position: "HALF", height: half() },
@@ -100,35 +99,49 @@
   }
   function move(clientY) {
     var now = performance.now();
-    var previousY = lastMoveY || clientY;
-    if (lastMoveT) dragVelocity = (previousY - clientY) / Math.max(now - lastMoveT, 1);
-    lastMoveY = clientY;
-    lastMoveT = now;
-    var body = document.getElementById("sheet-body");
-    var atTop = !body || body.scrollTop <= 1;
-    var dy = clientY - previousY;
-    if (gesture === "scroll" && body) {
-      body.scrollTop = Math.max(0, body.scrollTop - dy);
-      if (body.scrollTop <= 0 && dy > 0) {
-        gesture = "resize";
-        originY = clientY;
-        originHeight = height;
-      } else {
-        record(now);
-        return;
-      }
-    }
-    if (gesture === "resize" && body && !atTop && clientY > originY + 2) {
-      gesture = "scroll";
-      body.scrollTop = Math.max(0, body.scrollTop - dy);
-      record(now);
-      return;
-    }
+    dragVelocity = (originY - clientY) / Math.max(now - dragStartT, 1);
     var next = Math.min(expanded(), Math.max(PEEK, originHeight + (originY - clientY)));
     motion.position = next;
     apply(next);
     record(now);
   }
+  var arm = null;
+  function beginDrag(clientY) {
+    dragging = true;
+    originY = clientY;
+    originHeight = height;
+    lastSample = 0;
+    dragStartT = performance.now();
+    dragVelocity = 0;
+    if (frame) window.cancelAnimationFrame(frame);
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("mousemove", onMove);
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("mouseup", onUp);
+  }
+  function onBodyDown(event) {
+    if (event.button !== undefined && event.button !== 0) return;
+    if (dragging) return;
+    arm = { y: event.clientY, id: event.pointerId };
+  }
+  function onBodyMove(event) {
+    if (!arm || dragging) return;
+    if (event.pointerId !== undefined && arm.id !== undefined && event.pointerId !== arm.id) return;
+    var dy = event.clientY - arm.y;
+    if (Math.abs(dy) < 8) return;
+    var body = document.getElementById("sheet-body");
+    var atTop = !body || body.scrollTop <= 0;
+    var startY = arm.y;
+    if (atTop && dy > 0) {
+      if (event.cancelable) event.preventDefault();
+      arm = null;
+      beginDrag(startY);
+      move(event.clientY);
+    } else {
+      arm = null;
+    }
+  }
+  function onBodyUp() { arm = null; }
   function onMove(event) {
     if (!dragging) return;
     move(event.clientY);
@@ -149,19 +162,7 @@
       originHeight = height;
       return;
     }
-    dragging = true;
-    gesture = "resize";
-    originY = event.clientY;
-    originHeight = height;
-    lastSample = 0;
-    lastMoveY = event.clientY;
-    lastMoveT = 0;
-    dragVelocity = 0;
-    if (frame) window.cancelAnimationFrame(frame);
-    window.addEventListener("pointermove", onMove);
-    window.addEventListener("mousemove", onMove);
-    window.addEventListener("pointerup", onUp);
-    window.addEventListener("mouseup", onUp);
+    beginDrag(event.clientY);
   }
 
   function setAria(position) {
@@ -211,6 +212,13 @@
       peek.addEventListener("pointerdown", onDown);
       peek.addEventListener("mousedown", onDown);
       handle.addEventListener("keydown", onKey);
+      var body = document.getElementById("sheet-body");
+      body.addEventListener("pointerdown", onBodyDown);
+      body.addEventListener("mousedown", onBodyDown);
+      body.addEventListener("pointermove", onBodyMove);
+      body.addEventListener("mousemove", onBodyMove);
+      body.addEventListener("pointerup", onBodyUp);
+      body.addEventListener("mouseup", onBodyUp);
       document.getElementById("reset-sheet").addEventListener("click", function () { springTo("COLLAPSED"); });
       setAria("COLLAPSED");
     },

@@ -63,3 +63,7 @@ The location prompt is a centered glass card, the same material as the search pi
 ## D16. Round 4 refines the round 2 home in place (2026-12-14)
 
 Round 3 was reverted because it redesigned too much of the home. Round 4 keeps that restored layout, palette, type, search pill, stars, globe and standard map, earthquake layer, and the layers-menu basemap note. It only adds: a 2×2 services icon, full-screen Marketplace, Services, and You panels (map and tab bar stay), frosted card entrance and exit so the layers menu does not pop in one frame, and an expanded-sheet mock Explore feed. Mock cards are `is_mock` and carry a visible MOCK DATA tag. Empty marketplace and services copy stays honest. `prefers-reduced-motion` shortens the card motion to a fade.
+
+## D17. You is a local profile, and Appearance starts on System (2026-12-14)
+
+The You panel follows the founder's profile layout, adapted to this app: avatar, editable Guest name, member since, VIREO-X Account Center, and More from VIREO-X. Account Center and More from VIREO-X are not connected, so they say coming soon. There is no experiment stats row, activity chart, or square icon tile. A chosen photo and name stay in `localStorage` on this device. With no saved theme, Appearance is System and follows `prefers-color-scheme`, including a live change. A saved Light or Dark choice still wins. Card edges are a faint hairline plus a top inner highlight. The layers close control is a circle.

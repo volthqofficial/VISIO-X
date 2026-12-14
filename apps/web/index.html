@@ -17,6 +17,7 @@
     <link rel="stylesheet" href="./css/sheet.css" />
     <!-- NAVIGATION -->
     <link rel="stylesheet" href="./css/navigation.css" />
+    <link rel="stylesheet" href="./css/profile.css" />
     <!-- SEARCH & DISCOVERY -->
     <link rel="stylesheet" href="./css/search.css" />
     <link rel="stylesheet" href="./css/discovery.css" />
@@ -141,30 +142,53 @@
             <h2>Services</h2>
             <p>No service provider is connected.</p>
           </section>
-          <section class="view" data-view-section="you" id="view-you" data-testid="you" hidden>
-            <div class="you-hero">
-              <span class="you-hero-avatar" data-testid="you-hero-avatar">
-                <img id="you-hero-img" alt="" hidden />
-                <span class="vx-avatar__fallback" aria-hidden="true"></span>
-              </span>
-              <h2>Guest</h2>
-              <p>Not signed in</p>
+          <section class="view profile-view" data-view-section="you" id="view-you" data-testid="you" hidden>
+            <div class="profile-header">
+              <button type="button" class="profile-avatar" id="profile-avatar-btn" aria-label="Change photo">
+                <span class="profile-avatar-ring" data-testid="you-hero-avatar">
+                  <span class="profile-avatar-inner">
+                    <img id="you-hero-img" alt="" hidden />
+                    <span class="vx-avatar__fallback" aria-hidden="true"></span>
+                  </span>
+                </span>
+                <span class="profile-avatar-edit" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
+                </span>
+              </button>
+              <input type="text" class="profile-name-input" id="profile-name-input" value="Guest" maxlength="40" placeholder="Guest" aria-label="Your name" autocomplete="off" />
+              <p class="profile-meta" id="profile-member">Member since</p>
             </div>
-            <div class="you-group">
-              <div class="setting-row">
-                <span id="appearance-label">Appearance</span>
-                <button type="button" id="theme-toggle" role="switch" aria-labelledby="appearance-label" aria-checked="true">Dark</button>
+            <button type="button" class="account-center-card" id="account-center-btn">
+              <svg class="account-center-glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 8C3.5 8 2 10 2 12s1.5 4 4.5 4c4 0 5.5-8 11-8 3 0 4.5 2 4.5 4s-1.5 4-4.5 4c-5.5 0-7-8-11-8z"></path></svg>
+              <span class="account-center-body">
+                <span class="account-center-title">VIREO-X Account Center</span>
+                <span class="account-center-desc">Sign-in, security, and sync are not connected on this device.</span>
+              </span>
+              <svg class="account-center-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
+            </button>
+            <p id="account-soon" class="account-soon" hidden>Coming soon</p>
+            <div class="profile-section">
+              <div class="profile-section-header"><h3>More from VIREO-X</h3></div>
+              <p class="profile-coming">Coming soon…</p>
+            </div>
+            <div class="profile-section">
+              <div class="profile-section-header"><h3>Settings</h3></div>
+              <div class="profile-list">
+                <button type="button" class="profile-list-item" id="theme-toggle">
+                  <span class="profile-list-label">Appearance</span>
+                  <span class="profile-list-value" id="appearance-value">System</span>
+                </button>
+                <button type="button" class="profile-list-item" id="you-map-view" role="switch" aria-labelledby="map-view-label" aria-checked="true">
+                  <span class="profile-list-label" id="map-view-label">Map view</span>
+                  <span class="profile-list-value" id="map-view-value">Globe</span>
+                </button>
+                <div class="profile-list-item profile-list-static">
+                  <span class="profile-list-label">Location</span>
+                  <strong class="profile-list-value" id="permission-state" data-testid="permission-state">UNKNOWN</strong>
+                </div>
+                <button type="button" class="profile-list-item" id="location-rerequest" data-testid="location-rerequest">Request location access</button>
+                <button type="button" class="profile-list-item" id="reset-sheet">Reset sheet</button>
               </div>
-              <div class="setting-row">
-                <span id="map-view-label">Map view</span>
-                <button type="button" id="you-map-view" role="switch" aria-labelledby="map-view-label" aria-checked="true">Globe</button>
-              </div>
-              <div class="setting-row">
-                <span>Location</span>
-                <strong id="permission-state" data-testid="permission-state">UNKNOWN</strong>
-              </div>
-              <button type="button" id="location-rerequest" data-testid="location-rerequest" class="setting-action">Request location access</button>
-              <button type="button" id="reset-sheet" class="setting-action">Reset sheet</button>
             </div>
           </section>
         </div>
@@ -197,6 +221,7 @@
     <script src="./js/sheet.js"></script>
     <!-- NAVIGATION -->
     <script src="./js/navigation.js"></script>
+    <script src="./js/profile.js"></script>
     <!-- API/DATA -->
     <script src="./js/data.js"></script>
     <!-- APPLICATION ENTRY POINT -->
