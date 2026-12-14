@@ -294,36 +294,14 @@ test("round 4 sections, feed, and layers motion", async ({ page }) => {
   await page.getByTestId("location-skip").click();
   const panel = page.locator("#layer-panel");
   await expect(panel).toHaveCSS("transition-duration", /0\.34s/);
-  await page.evaluate(() => {
-    const target = window as Window & { __layerSamples?: { t: number; opacity: string; transform: string }[] };
-    const node = document.getElementById("layer-panel");
-    target.__layerSamples = [];
-    const start = performance.now();
-    const timer = window.setInterval(() => {
-      if (!node) return;
-      target.__layerSamples?.push({
-        t: Math.round(performance.now() - start),
-        opacity: getComputedStyle(node).opacity,
-        transform: getComputedStyle(node).transform,
-      });
-    }, 32);
-    window.setTimeout(() => window.clearInterval(timer), 700);
-  });
+  await expect(panel).toHaveCSS("transition-timing-function", /cubic-bezier\(0\.16,\s*1,\s*0\.3,\s*1\)/);
   await page.getByTestId("layers-button").click();
-  await page.waitForTimeout(420);
-  const motion = await page.evaluate(() => {
-    const samples = (window as Window & { __layerSamples?: { t: number; opacity: string; transform: string }[] }).__layerSamples || [];
-    const during = samples.filter((sample) => sample.opacity !== "0" && sample.opacity !== "1");
-    return {
-      count: samples.length,
-      distinct: new Set(samples.map((sample) => sample.opacity)).size,
-      mid: during.length,
-      duration: getComputedStyle(document.getElementById("layer-panel") as HTMLElement).transitionDuration,
-    };
-  });
-  expect(motion.count).toBeGreaterThan(6);
-  expect(motion.distinct).toBeGreaterThan(1);
-  expect(motion.duration).toContain("0.34");
+  const midOpacity = await page.waitForFunction(() => {
+    const opacity = Number(getComputedStyle(document.getElementById("layer-panel") as HTMLElement).opacity);
+    return opacity > 0.08 && opacity < 0.98 ? opacity : false;
+  }, null, { timeout: 1500, polling: 16 });
+  expect(Number(await midOpacity.jsonValue())).toBeGreaterThan(0.08);
+  await expect(panel).toHaveCSS("opacity", "1");
   await page.getByTestId("sheet-handle").focus();
   await page.keyboard.press("ArrowUp");
   await page.keyboard.press("ArrowUp");
@@ -349,6 +327,10 @@ test("round 4 sections, feed, and layers motion", async ({ page }) => {
   await expect(page.getByRole("switch", { name: "Map view" })).toBeVisible();
   const hero = await page.getByTestId("you-hero-avatar").boundingBox();
   expect(hero && hero.width).toBeGreaterThan(80);
+  await page.getByRole("button", { name: "Reset sheet" }).click();
   await page.getByTestId("nav-MAP").click();
+  await expect(page.locator("body")).toHaveAttribute("data-section-open", "0");
+  await expect(page.getByTestId("sheet")).toHaveAttribute("data-position", "COLLAPSED");
   await expect(page.locator(".vx-search-wrap")).toHaveCSS("opacity", "1");
+  await expect(page.locator(".map-controls")).toHaveCSS("visibility", "visible");
 });
