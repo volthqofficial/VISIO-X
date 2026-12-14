@@ -12,6 +12,7 @@
   var frame = 0;
   var last = 0;
   var dragging = false;
+  var gesture = "resize";
   var originY = 0;
   var originHeight = 0;
   var reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -27,7 +28,14 @@
     sheet.dataset.collapsed = String(PEEK);
     return PEEK;
   }
-  function expanded() { return Math.max(half() + 80, Math.round(window.innerHeight * 0.86)); }
+  function expanded() {
+    var bottom = 8;
+    if (sheet) {
+      var parsed = parseFloat(window.getComputedStyle(sheet).bottom);
+      if (!isNaN(parsed)) bottom = parsed;
+    }
+    return Math.max(half() + 80, Math.round(window.innerHeight - bottom - 10));
+  }
   function half() { return Math.max(PEEK + 80, Math.round(window.innerHeight * 0.46)); }
   function targetFor(position) {
     if (position === "EXPANDED") return expanded();
@@ -92,9 +100,30 @@
   }
   function move(clientY) {
     var now = performance.now();
-    if (lastMoveT) dragVelocity = (lastMoveY - clientY) / Math.max(now - lastMoveT, 1);
+    var previousY = lastMoveY || clientY;
+    if (lastMoveT) dragVelocity = (previousY - clientY) / Math.max(now - lastMoveT, 1);
     lastMoveY = clientY;
     lastMoveT = now;
+    var body = document.getElementById("sheet-body");
+    var atTop = !body || body.scrollTop <= 1;
+    var dy = clientY - previousY;
+    if (gesture === "scroll" && body) {
+      body.scrollTop = Math.max(0, body.scrollTop - dy);
+      if (body.scrollTop <= 0 && dy > 0) {
+        gesture = "resize";
+        originY = clientY;
+        originHeight = height;
+      } else {
+        record(now);
+        return;
+      }
+    }
+    if (gesture === "resize" && body && !atTop && clientY > originY + 2) {
+      gesture = "scroll";
+      body.scrollTop = Math.max(0, body.scrollTop - dy);
+      record(now);
+      return;
+    }
     var next = Math.min(expanded(), Math.max(PEEK, originHeight + (originY - clientY)));
     motion.position = next;
     apply(next);
@@ -121,6 +150,7 @@
       return;
     }
     dragging = true;
+    gesture = "resize";
     originY = event.clientY;
     originHeight = height;
     lastSample = 0;
@@ -177,14 +207,16 @@
       measurePeek();
       apply(PEEK);
       var handle = document.getElementById("sheet-handle");
-      handle.addEventListener("pointerdown", onDown);
-      handle.addEventListener("mousedown", onDown);
+      var peek = sheet.querySelector(".sheet-peek");
+      peek.addEventListener("pointerdown", onDown);
+      peek.addEventListener("mousedown", onDown);
       handle.addEventListener("keydown", onKey);
       document.getElementById("reset-sheet").addEventListener("click", function () { springTo("COLLAPSED"); });
       setAria("COLLAPSED");
     },
     sync: function (position) {
       sheet.dataset.position = position;
+      document.body.dataset.sheet = position;
       setAria(position);
       if (dragging) return;
       if (Math.abs(height - targetFor(position)) < 1) return;

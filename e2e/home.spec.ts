@@ -288,3 +288,67 @@ test("the earthquake layer can be toggled", async ({ page }) => {
     return raw.querySourceFeatures("quakes").length;
   })).toBeGreaterThan(0);
 });
+
+test("round 4 sections, feed, and layers motion", async ({ page }) => {
+  await page.goto(HOME);
+  await page.getByTestId("location-skip").click();
+  const panel = page.locator("#layer-panel");
+  await expect(panel).toHaveCSS("transition-duration", /0\.34s/);
+  await page.evaluate(() => {
+    const target = window as Window & { __layerSamples?: { t: number; opacity: string; transform: string }[] };
+    const node = document.getElementById("layer-panel");
+    target.__layerSamples = [];
+    const start = performance.now();
+    const timer = window.setInterval(() => {
+      if (!node) return;
+      target.__layerSamples?.push({
+        t: Math.round(performance.now() - start),
+        opacity: getComputedStyle(node).opacity,
+        transform: getComputedStyle(node).transform,
+      });
+    }, 32);
+    window.setTimeout(() => window.clearInterval(timer), 700);
+  });
+  await page.getByTestId("layers-button").click();
+  await page.waitForTimeout(420);
+  const motion = await page.evaluate(() => {
+    const samples = (window as Window & { __layerSamples?: { t: number; opacity: string; transform: string }[] }).__layerSamples || [];
+    const during = samples.filter((sample) => sample.opacity !== "0" && sample.opacity !== "1");
+    return {
+      count: samples.length,
+      distinct: new Set(samples.map((sample) => sample.opacity)).size,
+      mid: during.length,
+      duration: getComputedStyle(document.getElementById("layer-panel") as HTMLElement).transitionDuration,
+    };
+  });
+  expect(motion.count).toBeGreaterThan(6);
+  expect(motion.distinct).toBeGreaterThan(1);
+  expect(motion.duration).toContain("0.34");
+  await page.getByTestId("sheet-handle").focus();
+  await page.keyboard.press("ArrowUp");
+  await page.keyboard.press("ArrowUp");
+  await expect(page.getByTestId("sheet")).toHaveAttribute("data-position", "EXPANDED");
+  await expect(page.getByTestId("weather-chip")).toBeVisible();
+  await expect(page.getByTestId("weather-chip")).toContainText("not connected");
+  await expect(page.getByRole("heading", { name: "Trending" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Sample Cafe/ })).toBeVisible();
+  await expect(page.getByText("Sample prices. No live rates are connected.")).toBeVisible();
+  await expect(page.getByTestId("discovery-feed").getByTestId("mock-data").first()).toBeVisible();
+  await page.getByTestId("nav-MARKETPLACE").click();
+  await expect(page.getByTestId("marketplace")).toBeVisible();
+  await expect(page.getByTestId("map")).toBeVisible();
+  await expect(page.getByTestId("primary-nav")).toBeVisible();
+  await expect(page.locator(".vx-search-wrap")).toHaveCSS("opacity", "0");
+  await expect(page.locator(".map-controls")).toHaveCSS("visibility", "hidden");
+  await page.getByTestId("nav-SERVICES").click();
+  await expect(page.getByTestId("services")).toContainText("No service provider is connected.");
+  await page.getByTestId("nav-YOU").click();
+  await expect(page.getByRole("heading", { name: "Guest" })).toBeVisible();
+  await expect(page.getByText("Not signed in")).toBeVisible();
+  await expect(page.getByRole("switch", { name: "Appearance" })).toBeVisible();
+  await expect(page.getByRole("switch", { name: "Map view" })).toBeVisible();
+  const hero = await page.getByTestId("you-hero-avatar").boundingBox();
+  expect(hero && hero.width).toBeGreaterThan(80);
+  await page.getByTestId("nav-MAP").click();
+  await expect(page.locator(".vx-search-wrap")).toHaveCSS("opacity", "1");
+});

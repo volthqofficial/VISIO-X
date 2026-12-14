@@ -14,7 +14,14 @@
   var navFrame = 0;
   var navLast = 0;
   var shown = "";
+  var motionToken = 0;
   var reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+  function syncTabPad() {
+    var nav = document.getElementById("primary-nav");
+    if (!nav) return;
+    document.documentElement.style.setProperty("--vx-tab-clearance", (nav.offsetHeight + 18) + "px");
+  }
 
   function navStep(now) {
     var indicator = document.getElementById("nav-indicator");
@@ -61,17 +68,23 @@
     var content = document.getElementById("content");
     var sheet = document.getElementById("sheet");
     var nav = document.getElementById("primary-nav");
+    var host = document.getElementById("section-host");
+    var stage = document.getElementById("stage");
     shell.dataset.layout = layout;
     document.body.dataset.layout = layout;
     if (layout === "desktop") {
       panel.appendChild(content);
+      if (host) panel.appendChild(host);
       panel.appendChild(nav);
       sheet.hidden = true;
     } else {
       sheetBody.appendChild(content);
+      if (host && stage) stage.appendChild(host);
       sheet.appendChild(nav);
       sheet.hidden = false;
+      if (VX.motion && !sheet.classList.contains("is-in")) VX.motion.enter(sheet);
     }
+    syncTabPad();
     if (VX.sheet) VX.sheet.remeasure();
     if (VX.map) VX.map.resize();
   }
@@ -90,12 +103,34 @@
     });
     document.body.dataset.view = section;
     document.getElementById("content").dataset.section = section;
-    if (section !== shown) {
+    var changed = section !== shown;
+    if (changed) {
       shown = section;
       var index = ["MAP", "MARKETPLACE", "SERVICES", "YOU"].indexOf(section);
       if (index < 0) index = 0;
       slideTo(index);
+      var host = document.getElementById("section-host");
+      var openSection = section !== "MAP";
+      motionToken += 1;
+      var mine = motionToken;
+      if (host && VX.motion) {
+        if (openSection) {
+          document.body.dataset.sectionOpen = "1";
+          VX.motion.enter(host);
+        } else {
+          VX.motion.leave(host, function () {
+            if (mine !== motionToken) return;
+            if (document.body.dataset.view === "MAP") document.body.dataset.sectionOpen = "0";
+          });
+        }
+      }
     }
+    var search = document.getElementById("top-search");
+    var controls = document.getElementById("map-controls");
+    var chromeHidden = section !== "MAP";
+    if (search) search.setAttribute("aria-hidden", chromeHidden ? "true" : "false");
+    if (controls) controls.setAttribute("aria-hidden", chromeHidden ? "true" : "false");
+    syncTabPad();
   }
 
   VX.navigation = {
@@ -103,10 +138,7 @@
     start: function () {
       document.querySelectorAll("#primary-nav button").forEach(function (button) {
         button.addEventListener("click", function () {
-          var section = button.dataset.section;
-          var patch = { section: section };
-          if (section !== "MAP" && document.body.dataset.layout !== "desktop") patch.sheet = "EXPANDED";
-          VX.patch(patch);
+          VX.patch({ section: button.dataset.section });
         });
       });
       place(layoutName(window.innerWidth));

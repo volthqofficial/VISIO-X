@@ -2,6 +2,66 @@
   var previous = null;
   var quakeNote = null;
 
+  function reducedMotion() {
+    return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  }
+
+  VX.motion = {
+    enter: function (el) {
+      if (!el) return;
+      if (el._vxHide) {
+        window.clearTimeout(el._vxHide.timer);
+        el.removeEventListener("transitionend", el._vxHide.onEnd);
+        el._vxHide = null;
+      }
+      el.hidden = false;
+      el.classList.add("vx-pop");
+      el.classList.remove("is-leaving");
+      if (el.classList.contains("is-in")) return;
+      el.classList.remove("is-in");
+      void el.offsetWidth;
+      var stamp = (el._vxEnter || 0) + 1;
+      el._vxEnter = stamp;
+      window.requestAnimationFrame(function () {
+        if (el._vxEnter !== stamp) return;
+        el.classList.add("is-in");
+      });
+    },
+    leave: function (el, done) {
+      if (!el || el.hidden) {
+        if (done) done();
+        return;
+      }
+      el._vxEnter = (el._vxEnter || 0) + 1;
+      if (el.classList.contains("is-leaving")) return;
+      if (el._vxHide) {
+        window.clearTimeout(el._vxHide.timer);
+        el.removeEventListener("transitionend", el._vxHide.onEnd);
+      }
+      el.classList.remove("is-in");
+      el.classList.add("is-leaving");
+      var finished = false;
+      var timer = 0;
+      function finish() {
+        if (finished) return;
+        finished = true;
+        window.clearTimeout(timer);
+        el.removeEventListener("transitionend", onEnd);
+        el.hidden = true;
+        el.classList.remove("is-leaving");
+        el._vxHide = null;
+        if (done) done();
+      }
+      function onEnd(event) {
+        if (event.target !== el || event.propertyName !== "opacity") return;
+        finish();
+      }
+      el.addEventListener("transitionend", onEnd);
+      timer = window.setTimeout(finish, reducedMotion() ? 120 : 420);
+      el._vxHide = { timer: timer, onEnd: onEnd };
+    },
+  };
+
   function announce(text) {
     var node = document.getElementById("shell-announcer");
     if (node) node.textContent = text;
@@ -38,8 +98,31 @@
   }
 
   function syncPrompt(state) {
-    document.getElementById("location-prompt").hidden = state.permission !== "UNKNOWN" || state.promptDismissed;
+    var prompt = document.getElementById("location-prompt");
+    var show = state.permission === "UNKNOWN" && !state.promptDismissed;
+    var open = prompt.classList.contains("is-in") && !prompt.classList.contains("is-leaving");
+    if (show) {
+      if (!open) VX.motion.enter(prompt);
+    } else if (!prompt.hidden && !prompt.classList.contains("is-leaving")) {
+      VX.motion.leave(prompt);
+    }
     document.getElementById("permission-state").textContent = state.permission;
+  }
+
+  function syncYou() {
+    var themeButton = document.getElementById("theme-toggle");
+    if (themeButton) {
+      var dark = VX.theme.current() !== "light";
+      themeButton.setAttribute("aria-checked", dark ? "true" : "false");
+      themeButton.textContent = dark ? "Dark" : "Light";
+    }
+    var mapButton = document.getElementById("you-map-view");
+    var stage = document.getElementById("stage");
+    if (mapButton && stage) {
+      var globe = stage.dataset.projection !== "mercator";
+      mapButton.setAttribute("aria-checked", globe ? "true" : "false");
+      mapButton.textContent = globe ? "Globe" : "Standard";
+    }
   }
 
   VX.loadDiscovery = function (context, center) {
@@ -133,6 +216,7 @@
     VX.sheet.sync(state.sheet);
     VX.search.render(state);
     VX.map.sync(state, previous);
+    syncYou();
     previous = {
       center: state.center.slice(),
       zoom: state.zoom,
@@ -149,38 +233,90 @@
   VX.search.start();
   VX.location.start();
   VX.map.start(VX.getState());
-  VX.onTheme = function () { VX.map.restyle(); };
+  VX.onTheme = function () { VX.map.restyle(); syncYou(); };
   VX.subscribe(render);
   render();
   if (VX.getState().permission !== "GRANTED") VX.loadDiscovery("GLOBAL");
 
-  document.getElementById("layers-button").addEventListener("click", function () {
+  function sampleLayers(panel) {
+    var start = performance.now();
+    var last = start;
+    var frames = [];
+    var opacities = [];
+    function tick(now) {
+      frames.push(Math.round(now - last));
+      last = now;
+      opacities.push(window.getComputedStyle(panel).opacity);
+      if (now - start < 420) window.requestAnimationFrame(tick);
+      else {
+        window.__visioxLayerMotion = {
+          frames: frames.length,
+          distinctOpacities: opacities.filter(function (value, index) { return opacities.indexOf(value) === index; }).length,
+          duration: window.getComputedStyle(panel).transitionDuration,
+          timing: window.getComputedStyle(panel).transitionTimingFunction,
+        };
+      }
+    }
+    window.requestAnimationFrame(tick);
+  }
+
+  function setLayersOpen(open) {
     var panel = document.getElementById("layer-panel");
     var button = document.getElementById("layers-button");
-    panel.hidden = !panel.hidden;
-    button.setAttribute("aria-expanded", panel.hidden ? "false" : "true");
+    if (open) {
+      VX.motion.enter(panel);
+      button.setAttribute("aria-expanded", "true");
+      sampleLayers(panel);
+    } else {
+      VX.motion.leave(panel, function () {
+        button.setAttribute("aria-expanded", "false");
+      });
+    }
+  }
+
+  document.getElementById("layers-button").addEventListener("click", function () {
+    var panel = document.getElementById("layer-panel");
+    var open = panel.classList.contains("is-in") && !panel.classList.contains("is-leaving");
+    setLayersOpen(!open);
   });
+  document.getElementById("layers-close").addEventListener("click", function () { setLayersOpen(false); });
   document.getElementById("view-globe").addEventListener("click", function () {
     VX.map.setProjection("globe", true);
+    window.setTimeout(syncYou, 220);
   });
   document.getElementById("view-mercator").addEventListener("click", function () {
     VX.map.setProjection("mercator", true);
+    window.setTimeout(syncYou, 220);
   });
   document.getElementById("layer-usgs").addEventListener("click", toggleQuakes);
   VX.setAvatar = function (url) {
-    var img = document.getElementById("you-avatar-img");
-    if (!img) return;
-    if (!url) {
-      img.hidden = true;
-      img.removeAttribute("src");
-      return;
-    }
-    img.alt = "";
-    img.onload = function () { img.hidden = false; };
-    img.onerror = function () { img.hidden = true; };
-    img.src = url;
+    ["you-avatar-img", "you-hero-img"].forEach(function (id) {
+      var img = document.getElementById(id);
+      if (!img) return;
+      if (!url) {
+        img.hidden = true;
+        img.removeAttribute("src");
+        return;
+      }
+      img.alt = "";
+      img.onload = function () { img.hidden = false; };
+      img.onerror = function () { img.hidden = true; };
+      img.src = url;
+    });
   };
   document.getElementById("theme-toggle").addEventListener("click", function () {
     VX.theme.set(VX.theme.current() === "dark" ? "light" : "dark");
+    syncYou();
+  });
+  document.getElementById("you-map-view").addEventListener("click", function () {
+    var globe = document.getElementById("stage").dataset.projection !== "mercator";
+    VX.map.setProjection(globe ? "mercator" : "globe", true);
+    window.setTimeout(syncYou, 220);
+  });
+  document.getElementById("section-close").addEventListener("click", function () {
+    VX.patch({ section: "MAP" });
+  });
+  document.getElementById("location-close").addEventListener("click", function () {
+    VX.location.skip();
   });
 })(window.VisioX = window.VisioX || {});

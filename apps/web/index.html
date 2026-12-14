@@ -42,7 +42,7 @@
       })();
     </script>
   </head>
-  <body class="app app-shell" data-view="MAP">
+  <body class="app app-shell" data-view="MAP" data-section-open="0">
     <a class="skip" href="#main">Skip to content</a>
     <div id="shell-announcer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
     <main id="main" class="shell" data-layout="phone">
@@ -66,14 +66,17 @@
             <div id="search-results" data-testid="search-results" role="listbox" aria-label="Search suggestions"></div>
           </div>
         </div>
-        <div class="map-controls" data-testid="map-controls">
+        <div class="map-controls" id="map-controls" data-testid="map-controls">
           <button type="button" class="vx-icon-btn" id="layers-button" data-testid="layers-button" aria-expanded="false" aria-label="Layers">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l8 4.5-8 4.5-8-4.5 8-4.5z"></path><path d="M4 12.5l8 4.5 8-4.5"></path><path d="M4 16.5l8 4.5 8-4.5"></path></svg>
           </button>
           <button type="button" class="vx-icon-btn" id="locate" data-testid="locate" aria-label="Locate">
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21"></path></svg>
           </button>
-          <div id="layer-panel" class="layer-panel vx-glass" hidden>
+          <div id="layer-panel" class="layer-panel vx-glass vx-pop" hidden>
+            <button type="button" class="vx-close" id="layers-close" aria-label="Close layers">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"></path></svg>
+            </button>
             <p class="layer-label">Map view</p>
             <ul>
               <li><button type="button" id="view-globe" data-testid="view-globe" aria-pressed="true">Globe view</button></li>
@@ -85,12 +88,13 @@
             </ul>
           </div>
         </div>
-        <section class="sheet vx-glass" id="sheet" data-testid="sheet" data-position="COLLAPSED" data-height="84" aria-label="Place content">
+        <section class="sheet vx-glass vx-pop" id="sheet" data-testid="sheet" data-position="COLLAPSED" data-height="84" aria-label="Place content">
           <div class="sheet-peek">
             <button type="button" class="sheet-handle" id="sheet-handle" data-testid="sheet-handle" role="slider" aria-label="Sheet position" aria-valuemin="0" aria-valuemax="2" aria-valuenow="0" aria-valuetext="Collapsed"><span class="handle-bar"></span></button>
             <div class="sheet-title-row">
               <p id="sheet-title" class="sheet-title">Around the world</p>
               <span id="sheet-mock" class="mock-label" data-testid="mock-data">MOCK DATA</span>
+              <span id="weather-chip" class="sheet-chip" data-testid="weather-chip">Weather not connected</span>
             </div>
           </div>
           <div class="sheet-body" id="sheet-body">
@@ -99,22 +103,6 @@
               <section class="view" data-view-section="map" id="view-map">
                 <section id="discovery-feed" class="feed" data-testid="discovery-feed" data-context="GLOBAL" aria-label="Discovery"></section>
                 <article id="place-detail" class="place-detail" data-testid="place-detail" hidden></article>
-              </section>
-              <section class="view" data-view-section="marketplace" id="view-marketplace" data-testid="marketplace" hidden>
-                <h2>Marketplace</h2>
-                <p>No marketplace is connected. Listings are not invented here.</p>
-              </section>
-              <section class="view" data-view-section="services" id="view-services" data-testid="services" hidden>
-                <h2>Services</h2>
-                <p>No service provider is connected.</p>
-              </section>
-              <section class="view" data-view-section="you" id="view-you" data-testid="you" hidden>
-                <h2>You</h2>
-                <p>Location permission: <strong id="permission-state" data-testid="permission-state">UNKNOWN</strong></p>
-                <button type="button" id="location-rerequest" data-testid="location-rerequest">Request location access</button>
-                <button type="button" id="reset-sheet">Reset sheet</button>
-                <button type="button" id="theme-toggle">Toggle theme</button>
-                <p>This development session is not signed in.</p>
               </section>
             </div>
           </div>
@@ -129,7 +117,7 @@
               <span>MARKETPLACE</span>
             </button>
             <button type="button" data-testid="nav-SERVICES" data-section="SERVICES">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 15.5h13"></path><path d="M7.5 15.5c.2-3.6 1.4-5.8 4.5-6.8 3.1 1 4.3 3.2 4.5 6.8"></path><path d="M12 8.7V6.4"></path><path d="M10.4 17.4a1.6 1.6 0 0 0 3.2 0"></path></svg>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.2" y="4.2" width="6.2" height="6.2" rx="1.7"></rect><rect x="13.6" y="4.2" width="6.2" height="6.2" rx="1.7"></rect><rect x="4.2" y="13.6" width="6.2" height="6.2" rx="1.7"></rect><rect x="13.6" y="13.6" width="6.2" height="6.2" rx="1.7"></rect></svg>
               <span>SERVICES</span>
             </button>
             <button type="button" data-testid="nav-YOU" data-section="YOU">
@@ -141,7 +129,49 @@
             </button>
           </nav>
         </section>
-        <div class="permission-prompt vx-glass" id="location-prompt" data-testid="location-prompt" role="dialog" aria-labelledby="location-title">
+        <div id="section-host" class="section-host vx-pop" hidden>
+          <button type="button" class="vx-close" id="section-close" aria-label="Close">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"></path></svg>
+          </button>
+          <section class="view" data-view-section="marketplace" id="view-marketplace" data-testid="marketplace" hidden>
+            <h2>Marketplace</h2>
+            <p>No marketplace is connected. Listings are not invented here.</p>
+          </section>
+          <section class="view" data-view-section="services" id="view-services" data-testid="services" hidden>
+            <h2>Services</h2>
+            <p>No service provider is connected.</p>
+          </section>
+          <section class="view" data-view-section="you" id="view-you" data-testid="you" hidden>
+            <div class="you-hero">
+              <span class="you-hero-avatar" data-testid="you-hero-avatar">
+                <img id="you-hero-img" alt="" hidden />
+                <span class="vx-avatar__fallback" aria-hidden="true"></span>
+              </span>
+              <h2>Guest</h2>
+              <p>Not signed in</p>
+            </div>
+            <div class="you-group">
+              <div class="setting-row">
+                <span id="appearance-label">Appearance</span>
+                <button type="button" id="theme-toggle" role="switch" aria-labelledby="appearance-label" aria-checked="true">Dark</button>
+              </div>
+              <div class="setting-row">
+                <span id="map-view-label">Map view</span>
+                <button type="button" id="you-map-view" role="switch" aria-labelledby="map-view-label" aria-checked="true">Globe</button>
+              </div>
+              <div class="setting-row">
+                <span>Location</span>
+                <strong id="permission-state" data-testid="permission-state">UNKNOWN</strong>
+              </div>
+              <button type="button" id="location-rerequest" data-testid="location-rerequest" class="setting-action">Request location access</button>
+              <button type="button" id="reset-sheet" class="setting-action">Reset sheet</button>
+            </div>
+          </section>
+        </div>
+        <div class="permission-prompt vx-glass vx-pop" id="location-prompt" data-testid="location-prompt" role="dialog" aria-labelledby="location-title">
+          <button type="button" class="vx-close" id="location-close" aria-label="Close location prompt">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"></path></svg>
+          </button>
           <h2 id="location-title">Location</h2>
           <p>VISIO-X can center the map on you. The choice stays on this device.</p>
           <div class="prompt-actions">
