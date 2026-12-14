@@ -42,56 +42,7 @@
     return tokens.every(function (token) { return haystack.indexOf(token) !== -1; });
   }
 
-  function sample(id, name, category, rating, icon, date) {
-    return {
-      id: "vx:explore:mock:" + id,
-      name: name,
-      category: category,
-      rating: rating,
-      hours: "Hours not connected",
-      icon: icon,
-      date: date || null,
-      is_mock: true,
-      provenance: {
-        provider: "visiox-mock",
-        licence: "Development catalog. Not a third-party dataset.",
-        attribution: "VISIO-X mock catalog",
-        retrieved_at: "2026-12-14T00:00:00.000Z",
-        freshness: "static",
-        coverage: "development",
-        is_mock: true,
-      },
-    };
-  }
-
-  var EXPLORE = [
-      { id: "trending", title: "Trending", is_mock: true, cards: [
-        sample("cafe", "Sample Cafe", "Cafe", "4.6", "cup"),
-        sample("bakery", "Sample Bakery", "Bakery", "4.4", "cup"),
-        sample("gallery", "Sample Gallery", "Gallery", "4.7", "pin"),
-      ] },
-      { id: "sights", title: "Signature sights", is_mock: true, cards: [
-        sample("tower", "Sample Tower", "Sight", "4.8", "pin"),
-        sample("bridge", "Sample Bridge", "Sight", "4.5", "pin"),
-        sample("garden", "Sample Garden", "Park", "4.6", "pin"),
-      ] },
-      { id: "stay", title: "Where to stay", is_mock: true, cards: [
-        sample("inn", "Sample Inn", "Stay", "4.3", "bed"),
-        sample("house", "Sample House", "Stay", "4.5", "bed"),
-        sample("lodge", "Sample Lodge", "Stay", "4.2", "bed"),
-      ] },
-      { id: "events", title: "Mark your calendars", is_mock: true, cards: [
-        sample("night", "Sample Night", "Event", "4.1", "cal", { month: "Dec", day: "20" }),
-        sample("market", "Sample Market", "Event", "4.0", "cal", { month: "Jan", day: "4" }),
-      ] },
-      { id: "guides", title: "Guides", is_mock: true, cards: [
-        sample("walk", "Sample Walk", "Guide", "4.7", "book"),
-        sample("route", "Sample Route", "Guide", "4.5", "book"),
-      ] },
-    ];
-
   VX.data = {
-    explore: function () { return EXPLORE; },
     catalog: PLACES,
     search: function (query) {
       if (typeof navigator !== "undefined" && navigator.onLine === false) {

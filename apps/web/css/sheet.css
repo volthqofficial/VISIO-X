@@ -6,7 +6,7 @@
   bottom: calc(8px + env(safe-area-inset-bottom, 0px));
   display: flex;
   flex-direction: column;
-  border-radius: 32px;
+  border-radius: 28px;
   overflow: hidden;
   touch-action: none;
 }
@@ -58,15 +58,12 @@
 }
 
 .sheet[data-position="COLLAPSED"] .sheet-body {
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
+  display: none;
 }
 
 .sheet-body {
   overflow: auto;
-  padding: 0 16px 88px;
-  transition: opacity 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  padding: 0 16px 16px;
   min-height: 0;
   flex: 1;
   touch-action: pan-y;

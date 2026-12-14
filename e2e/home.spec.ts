@@ -271,6 +271,7 @@ test("the earthquake layer can be toggled", async ({ page }) => {
   await page.getByTestId("location-skip").click();
   await expect(page.getByTestId("map")).toHaveAttribute("data-map-ready", "true");
   await page.getByTestId("layers-button").click();
+  await expect(page.getByTestId("dev-basemap-note")).toContainText("Protomaps");
   await expect(page.getByTestId("view-globe")).toHaveAttribute("aria-pressed", "true");
   await page.getByTestId("view-mercator").click();
   await expect(page.getByTestId("map")).toHaveAttribute("data-projection", "mercator");
@@ -282,9 +283,8 @@ test("the earthquake layer can be toggled", async ({ page }) => {
   await expect(page.getByTestId("map")).toHaveAttribute("data-earthquakes", "ready", { timeout: 20_000 });
   await expect(page.getByText("U.S. Geological Survey")).toBeVisible();
   await expect.poll(async () => page.evaluate(() => {
-    const api = window.VisioX.map;
-    const raw = api && api.raw;
-    if (!raw || !raw.getLayer("quakes") || !api.quakeCount) return 0;
-    return api.quakeCount();
+    const raw = window.VisioX.map && window.VisioX.map.raw;
+    if (!raw || !raw.getLayer("quakes")) return 0;
+    return raw.querySourceFeatures("quakes").length;
   })).toBeGreaterThan(0);
 });

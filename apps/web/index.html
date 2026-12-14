@@ -15,7 +15,6 @@
     <link rel="stylesheet" href="./css/map.css" />
     <!-- BOTTOM SHEET -->
     <link rel="stylesheet" href="./css/sheet.css" />
-    <link rel="stylesheet" href="./css/sections.css" />
     <!-- NAVIGATION -->
     <link rel="stylesheet" href="./css/navigation.css" />
     <!-- SEARCH & DISCOVERY -->
@@ -74,17 +73,16 @@
           <button type="button" class="vx-icon-btn" id="locate" data-testid="locate" aria-label="Locate">
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21"></path></svg>
           </button>
-          <div id="layer-panel" class="layer-panel vx-glass vx-pop" hidden>
+          <div id="layer-panel" class="layer-panel vx-glass" hidden>
             <p class="layer-label">Map view</p>
-            <div class="vx-segment" role="radiogroup" aria-label="Map view">
-              <button type="button" id="view-globe" data-testid="view-globe" data-map-choice="globe" aria-pressed="true">Globe</button>
-              <button type="button" id="view-mercator" data-testid="view-mercator" data-map-choice="mercator" aria-pressed="false">Standard</button>
-            </div>
-            <button type="button" class="vx-switch" id="layer-usgs" data-testid="layer-usgs-earthquakes" data-quake-switch role="switch" aria-checked="false">
-              <span>Earthquakes</span>
-              <span class="vx-switch__track" aria-hidden="true"><span class="vx-switch__knob"></span></span>
-            </button>
-            <p id="quake-credit" class="quake-credit" hidden>Credit: U.S. Geological Survey. U.S. public domain.</p>
+            <ul>
+              <li><button type="button" id="view-globe" data-testid="view-globe" aria-pressed="true">Globe view</button></li>
+              <li><button type="button" id="view-mercator" data-testid="view-mercator" aria-pressed="false">Standard map</button></li>
+            </ul>
+            <p data-testid="dev-basemap-note">Development basemap: Natural Earth via MapLibre demotiles. Production uses self-hosted Protomaps PMTiles.</p>
+            <ul>
+              <li><button type="button" id="layer-usgs" data-testid="layer-usgs-earthquakes" aria-pressed="false">Earthquakes M2.5+</button></li>
+            </ul>
           </div>
         </div>
         <section class="sheet vx-glass" id="sheet" data-testid="sheet" data-position="COLLAPSED" data-height="84" aria-label="Place content">
@@ -102,10 +100,25 @@
                 <section id="discovery-feed" class="feed" data-testid="discovery-feed" data-context="GLOBAL" aria-label="Discovery"></section>
                 <article id="place-detail" class="place-detail" data-testid="place-detail" hidden></article>
               </section>
+              <section class="view" data-view-section="marketplace" id="view-marketplace" data-testid="marketplace" hidden>
+                <h2>Marketplace</h2>
+                <p>No marketplace is connected. Listings are not invented here.</p>
+              </section>
+              <section class="view" data-view-section="services" id="view-services" data-testid="services" hidden>
+                <h2>Services</h2>
+                <p>No service provider is connected.</p>
+              </section>
+              <section class="view" data-view-section="you" id="view-you" data-testid="you" hidden>
+                <h2>You</h2>
+                <p>Location permission: <strong id="permission-state" data-testid="permission-state">UNKNOWN</strong></p>
+                <button type="button" id="location-rerequest" data-testid="location-rerequest">Request location access</button>
+                <button type="button" id="reset-sheet">Reset sheet</button>
+                <button type="button" id="theme-toggle">Toggle theme</button>
+                <p>This development session is not signed in.</p>
+              </section>
             </div>
           </div>
-        </section>
-        <nav class="vx-nav" id="primary-nav" data-testid="primary-nav" aria-label="Primary">
+          <nav class="vx-nav" id="primary-nav" data-testid="primary-nav" aria-label="Primary">
             <span class="vx-nav__indicator" id="nav-indicator" aria-hidden="true"></span>
             <button type="button" data-testid="nav-MAP" data-section="MAP" aria-current="page">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5l5-2 6 2 5-2v13l-5 2-6-2-5 2v-13z"></path><path d="M9 4.5v13M15 6.5v13"></path></svg>
@@ -116,7 +129,7 @@
               <span>MARKETPLACE</span>
             </button>
             <button type="button" data-testid="nav-SERVICES" data-section="SERVICES">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="2"></rect><rect x="13" y="4" width="7" height="7" rx="2"></rect><rect x="4" y="13" width="7" height="7" rx="2"></rect><rect x="13" y="13" width="7" height="7" rx="2"></rect></svg>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 15.5h13"></path><path d="M7.5 15.5c.2-3.6 1.4-5.8 4.5-6.8 3.1 1 4.3 3.2 4.5 6.8"></path><path d="M12 8.7V6.4"></path><path d="M10.4 17.4a1.6 1.6 0 0 0 3.2 0"></path></svg>
               <span>SERVICES</span>
             </button>
             <button type="button" data-testid="nav-YOU" data-section="YOU">
@@ -127,63 +140,8 @@
               <span>YOU</span>
             </button>
           </nav>
-        <section class="vx-screen vx-glass vx-pop" data-view-section="marketplace" id="view-marketplace" data-testid="marketplace" hidden>
-          <button type="button" class="vx-close" data-close-screen aria-label="Close">×</button>
-          <div class="vx-empty">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 8.5h11l-.7 10.2a1 1 0 0 1-1 .8H8.2a1 1 0 0 1-1-.8L6.5 8.5z"></path><path d="M9 8.5V7a3 3 0 0 1 6 0v1.5"></path></svg>
-            <h1>Marketplace</h1>
-            <p>Listings are coming. Nothing is listed here yet.</p>
-          </div>
         </section>
-        <section class="vx-screen vx-glass vx-pop" data-view-section="services" id="view-services" data-testid="services" hidden>
-          <button type="button" class="vx-close" data-close-screen aria-label="Close">×</button>
-          <div class="vx-empty">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="2"></rect><rect x="13" y="4" width="7" height="7" rx="2"></rect><rect x="4" y="13" width="7" height="7" rx="2"></rect><rect x="13" y="13" width="7" height="7" rx="2"></rect></svg>
-            <h1>Services</h1>
-            <p>Services are coming. No provider is connected.</p>
-          </div>
-        </section>
-        <section class="vx-screen vx-glass vx-pop" data-view-section="you" id="view-you" data-testid="you" hidden>
-          <button type="button" class="vx-close" data-close-screen aria-label="Close">×</button>
-          <div class="vx-profile">
-            <span class="vx-avatar vx-avatar--large">
-              <img class="you-avatar-img" alt="" hidden />
-              <span class="vx-avatar__fallback" aria-hidden="true"></span>
-            </span>
-            <h1>Guest</h1>
-            <p>Not signed in</p>
-          </div>
-          <div class="vx-group">
-            <div class="vx-row">
-              <span>Appearance</span>
-              <div class="vx-segment" role="radiogroup" aria-label="Appearance">
-                <button type="button" data-appearance="system">System</button>
-                <button type="button" data-appearance="light">Light</button>
-                <button type="button" data-appearance="dark">Dark</button>
-              </div>
-            </div>
-            <div class="vx-row">
-              <span>Map view</span>
-              <div class="vx-segment" role="radiogroup" aria-label="Map view">
-                <button type="button" data-map-choice="globe">Globe</button>
-                <button type="button" data-map-choice="mercator">Standard</button>
-              </div>
-            </div>
-            <div class="vx-row">
-              <span>Location</span>
-              <strong id="permission-state" data-testid="permission-state">UNKNOWN</strong>
-              <button type="button" id="location-rerequest" data-testid="location-rerequest">Request location access</button>
-            </div>
-            <div class="vx-row">
-              <span>Earthquakes</span>
-              <button type="button" class="vx-switch" data-quake-switch role="switch" aria-checked="false">
-                <span class="sr-only">Earthquakes layer</span>
-                <span class="vx-switch__track" aria-hidden="true"><span class="vx-switch__knob"></span></span>
-              </button>
-            </div>
-          </div>
-        </section>
-        <div class="permission-prompt vx-glass vx-pop" id="location-prompt" data-testid="location-prompt" role="dialog" aria-labelledby="location-title">
+        <div class="permission-prompt vx-glass" id="location-prompt" data-testid="location-prompt" role="dialog" aria-labelledby="location-title">
           <h2 id="location-title">Location</h2>
           <p>VISIO-X can center the map on you. The choice stays on this device.</p>
           <div class="prompt-actions">
@@ -199,8 +157,6 @@
     <script src="./js/state.js"></script>
     <!-- THEME -->
     <script src="./js/theme.js"></script>
-    <!-- MOTION -->
-    <script src="./js/motion.js"></script>
     <!-- MAP ENGINE -->
     <script src="./js/map.js"></script>
     <!-- LOCATION -->

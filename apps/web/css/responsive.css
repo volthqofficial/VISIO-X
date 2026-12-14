@@ -15,25 +15,13 @@ body[data-layout="desktop"] .panel #content {
 }
 
 body[data-layout="desktop"] .panel .vx-nav {
-  position: relative;
-  left: auto;
-  right: auto;
-  bottom: auto;
   flex: 0 0 auto;
   margin: 12px;
-  z-index: 1;
   border-radius: 22px;
   border: 1px solid var(--vx-glass-line);
   background: var(--vx-glass-bg);
   backdrop-filter: blur(30px) saturate(180%);
   -webkit-backdrop-filter: blur(30px) saturate(180%);
-}
-body[data-layout="desktop"] .vx-screen {
-  left: 424px;
-  right: 16px;
-  top: 16px;
-  bottom: 16px;
-  padding-bottom: 24px;
 }
 body[data-layout="desktop"] .permission-prompt {
   left: 50%;
