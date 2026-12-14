@@ -98,7 +98,7 @@ These stay as documents until someone runs them locally. This repo does not star
 
 ## Clients
 
-`apps/web` is the client: a full-screen MapLibre globe and the Home shell (MAP, MARKETPLACE, SERVICES, YOU). It reads design tokens from `packages/design-tokens` and types from `packages/contracts`. Mock records show a MOCK DATA label.
+`apps/web` is the client. `index.html` is the shell: theme is applied before paint, stylesheets are linked by area, and `#root` is the React mount. `src/app-shell.ts` is the module entry. It wires state, theme, the map, location, search and discovery, the bottom sheet, navigation, and the GEO CORE client, then mounts React. React renders the four views (MAP, MARKETPLACE, SERVICES, YOU) as sections. Mock records show a MOCK DATA label. Design tokens come from `packages/design-tokens`. API types come from `packages/contracts`.
 
 ## Secrets
 

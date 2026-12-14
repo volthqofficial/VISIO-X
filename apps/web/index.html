@@ -2,11 +2,52 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>VISIO-X</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>VISIO-X — UNDERSTAND THE WORLD</title>
+    <meta
+      name="description"
+      content="VISIO-X Home. The globe, search, and discovery go through GEO CORE. Mock records are labeled."
+    />
+    <meta name="color-scheme" content="dark light" />
+    <meta name="theme-color" content="#090D12" />
+    <script>
+      (function () {
+        var saved = null;
+        try {
+          saved = localStorage.getItem("visiox-theme");
+        } catch (e) {}
+        var theme = saved === "light" || saved === "dark" ? saved : (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+        var root = document.documentElement;
+        root.setAttribute("data-theme", theme);
+        root.setAttribute("data-theme-source", saved === "light" || saved === "dark" ? "saved" : "system");
+        root.style.colorScheme = theme;
+      })();
+    </script>
+
+    <!-- DESIGN TOKENS -->
+    <link rel="stylesheet" href="/src/styles/tokens.css" />
+    <!-- BASE -->
+    <link rel="stylesheet" href="/src/styles/base.css" />
+    <!-- MAP ENGINE -->
+    <link rel="stylesheet" href="/src/styles/map.css" />
+    <!-- BOTTOM SHEET -->
+    <link rel="stylesheet" href="/src/styles/sheet.css" />
+    <!-- NAVIGATION -->
+    <link rel="stylesheet" href="/src/styles/navigation.css" />
+    <!-- SEARCH & DISCOVERY -->
+    <link rel="stylesheet" href="/src/styles/discovery.css" />
+    <!-- RESPONSIVE -->
+    <link rel="stylesheet" href="/src/styles/responsive.css" />
   </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
+  <body class="app app-shell" data-view="MAP">
+    <div id="shell-announcer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+    <main id="main">
+      <!-- React renders MAP, MARKETPLACE, SERVICES, and YOU as sections with data-view-section. -->
+      <div id="root"></div>
+    </main>
+
+    <!-- STATE, THEME, MAP ENGINE, LOCATION, SEARCH & DISCOVERY, BOTTOM SHEET, NAVIGATION, API CLIENT -->
+    <!-- APPLICATION ENTRY POINT -->
+    <script type="module" src="/src/app-shell.ts"></script>
   </body>
 </html>

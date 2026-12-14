@@ -35,7 +35,7 @@ CI runs those plus gitleaks.
 
 | Path | What it is |
 | --- | --- |
-| `apps/web` | React, Vite, MapLibre GL JS |
+| `apps/web` | React, Vite, MapLibre GL JS. `index.html` is the shell; `src/app-shell.ts` mounts it. |
 | `services/geocore` | Fastify API gateway |
 | `packages/contracts` | OpenAPI 3.1 and generated types |
 | `packages/design-tokens` | Colour, type, material, and motion tokens |

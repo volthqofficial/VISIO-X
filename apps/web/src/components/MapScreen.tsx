@@ -1,22 +1,72 @@
-import { useEffect } from "react";
-import { useLayout } from "../layout/useLayout.js";
-import { useDispatch } from "../state/store.js";
-import { useColorScheme } from "../theme/useColorScheme.js";
-import { ContextualContent } from "./ContextualContent.js";
-import { DiscoveryLoader } from "./DiscoveryLoader.js";
-import { GlobalMapView } from "./GlobalMapView.js";
-import { GlobalSearchBar } from "./GlobalSearchBar.js";
-import { LiquidGlassBottomSheet } from "./LiquidGlassBottomSheet.js";
-import { LocationManager } from "./LocationManager.js";
-import { LocationPermissionPrompt } from "./LocationPermissionPrompt.js";
-import { MapControls } from "./MapControls.js";
-import { PrimaryNavigation } from "./PrimaryNavigation.js";
-import { Wordmark } from "./Wordmark.js";
+import { useEffect, type ComponentType, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import type { LayoutMode } from "../layout/useLayout.js";
+import type { SheetPosition } from "../state/model.js";
+import { useAppState, useDispatch } from "../state/store.js";
+import type { ColorScheme } from "../theme/theme.js";
 
-export function MapScreen() {
-  const layout = useLayout();
-  const scheme = useColorScheme();
+type DragHandleProps = {
+  position: SheetPosition;
+  onKeyStep: (next: SheetPosition) => void;
+  onPointerDown: (event: ReactPointerEvent<HTMLButtonElement>) => void;
+};
+
+export type ShellParts = {
+  DiscoveryLoader: ComponentType;
+  GlobalMapView: ComponentType;
+  GlobalSearchBar: ComponentType;
+  LiquidGlassBottomSheet: ComponentType<{ children: ReactNode; DragHandle: ComponentType<DragHandleProps> }>;
+  LocationManager: ComponentType<{ children: ReactNode }>;
+  LocationPermissionPrompt: ComponentType;
+  MapControls: ComponentType<{ LayerSelector: ComponentType }>;
+  MapLayerSelector: ComponentType;
+  PrimaryNavigation: ComponentType;
+  ContextualContent: ComponentType<{
+    DiscoveryFeed: ComponentType;
+    SearchResults: ComponentType;
+    PlaceDetail: ComponentType;
+    StatusNotice: ComponentType;
+  }>;
+  Wordmark: ComponentType;
+  BottomSheetDragHandle: ComponentType<DragHandleProps>;
+  DiscoveryFeed: ComponentType;
+  SearchResults: ComponentType;
+  PlaceDetailPanel: ComponentType;
+  StatusNotice: ComponentType;
+};
+
+export function MapScreen({
+  parts,
+  layout,
+  scheme,
+}: {
+  parts: ShellParts;
+  layout: LayoutMode;
+  scheme: ColorScheme;
+}) {
+  const state = useAppState();
   const dispatch = useDispatch();
+  const {
+    DiscoveryLoader,
+    GlobalMapView,
+    GlobalSearchBar,
+    LiquidGlassBottomSheet,
+    LocationManager,
+    LocationPermissionPrompt,
+    MapControls,
+    MapLayerSelector,
+    PrimaryNavigation,
+    ContextualContent,
+    Wordmark,
+    BottomSheetDragHandle,
+    DiscoveryFeed,
+    SearchResults,
+    PlaceDetailPanel,
+    StatusNotice,
+  } = parts;
+
+  useEffect(() => {
+    document.body.dataset.view = state.activeSection;
+  }, [state.activeSection]);
 
   useEffect(() => {
     const onOffline = () => dispatch({ type: "status", status: "offline", message: "You appear to be offline." });
@@ -25,6 +75,14 @@ export function MapScreen() {
   }, [dispatch]);
 
   const desktop = layout === "desktop";
+  const views = (
+    <ContextualContent
+      DiscoveryFeed={DiscoveryFeed}
+      SearchResults={SearchResults}
+      PlaceDetail={PlaceDetailPanel}
+      StatusNotice={StatusNotice}
+    />
+  );
 
   return (
     <LocationManager>
@@ -41,7 +99,7 @@ export function MapScreen() {
             <Wordmark />
             <GlobalSearchBar />
             <PrimaryNavigation />
-            <ContextualContent />
+            {views}
           </aside>
         ) : (
           <div className="top-search glass">
@@ -51,8 +109,10 @@ export function MapScreen() {
         )}
         <div className="stage">
           <GlobalMapView />
-          <MapControls />
-          {desktop ? null : <LiquidGlassBottomSheet><ContextualContent /></LiquidGlassBottomSheet>}
+          <MapControls LayerSelector={MapLayerSelector} />
+          {desktop ? null : (
+            <LiquidGlassBottomSheet DragHandle={BottomSheetDragHandle}>{views}</LiquidGlassBottomSheet>
+          )}
           {desktop ? null : <PrimaryNavigation />}
         </div>
         <LocationPermissionPrompt />

@@ -1,0 +1,20 @@
+.primary-nav {
+  position: absolute;
+  z-index: 5;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  gap: var(--vx-space-1);
+  padding: var(--vx-space-2);
+  background: var(--vx-contrast-guard);
+}
+.primary-nav button {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 0 4px;
+  font-size: 0.68rem;
+  letter-spacing: 0;
+}
+
+.view[hidden] { display: none; }

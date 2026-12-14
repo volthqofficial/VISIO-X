@@ -1,8 +1,13 @@
-import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ComponentType, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { motion, stepMotion } from "@visiox/design-tokens";
 import type { SheetPosition } from "../state/model.js";
 import { useAppState, useDispatch } from "../state/store.js";
-import { BottomSheetDragHandle } from "./BottomSheetDragHandle.js";
+
+type DragHandleProps = {
+  position: SheetPosition;
+  onKeyStep: (next: SheetPosition) => void;
+  onPointerDown: (event: ReactPointerEvent<HTMLButtonElement>) => void;
+};
 
 const ORDER: SheetPosition[] = ["COLLAPSED", "HALF", "EXPANDED"];
 
@@ -25,7 +30,13 @@ function nearest(height: number, viewport: number): SheetPosition {
   return best;
 }
 
-export function LiquidGlassBottomSheet({ children }: { children: ReactNode }) {
+export function LiquidGlassBottomSheet({
+  children,
+  DragHandle,
+}: {
+  children: ReactNode;
+  DragHandle: ComponentType<DragHandleProps>;
+}) {
   const state = useAppState();
   const dispatch = useDispatch();
   const [height, setHeight] = useState(132);
@@ -146,7 +157,7 @@ export function LiquidGlassBottomSheet({ children }: { children: ReactNode }) {
       style={{ height }}
       aria-label="Place content"
     >
-      <BottomSheetDragHandle position={state.bottomSheetPosition} onKeyStep={goTo} onPointerDown={onPointerDown} />
+      <DragHandle position={state.bottomSheetPosition} onKeyStep={goTo} onPointerDown={onPointerDown} />
       <div className="sheet-detents" role="group" aria-label="Sheet position">
         {ORDER.map((position) => (
           <button
