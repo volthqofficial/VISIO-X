@@ -38,7 +38,7 @@ import { useLayout } from "./layout/useLayout.js";
 import { MapScreen, type ShellParts } from "./components/MapScreen.js";
 
 // API CLIENT
-import { ApiError, fetchDiscovery, fetchLayerData, fetchLayers, fetchPlace, searchPlaces } from "./api/client.js";
+import { ApiError, fetchDiscovery, fetchLayerData, fetchLayers, fetchPlace, mapStyleFor, searchPlaces } from "./api/client.js";
 
 const shellParts: ShellParts = {
   DiscoveryLoader,
@@ -60,7 +60,7 @@ const shellParts: ShellParts = {
 };
 
 function assertGeocoreClient(): void {
-  const client = { ApiError, fetchDiscovery, fetchLayerData, fetchLayers, fetchPlace, searchPlaces };
+  const client = { ApiError, fetchDiscovery, fetchLayerData, fetchLayers, fetchPlace, mapStyleFor, searchPlaces };
   for (const [name, value] of Object.entries(client)) {
     if (typeof value !== "function") throw new Error(`GEO CORE client is missing ${name}.`);
   }
