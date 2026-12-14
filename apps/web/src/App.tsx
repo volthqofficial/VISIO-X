@@ -1,12 +1,10 @@
-import { mapLibreVersion } from "./map/maplibre.js";
+import { MapScreen } from "./components/MapScreen.js";
+import { StoreProvider } from "./state/store.js";
 
 export function App() {
   return (
-    <main>
-      <p>Wordmark placeholder</p>
-      <h1>VISIO-X</h1>
-      <p>UNDERSTAND THE WORLD</p>
-      <p>Map engine {mapLibreVersion()}. GEO CORE proxy is /v1.</p>
-    </main>
+    <StoreProvider>
+      <MapScreen />
+    </StoreProvider>
   );
 }

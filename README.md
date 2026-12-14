@@ -26,6 +26,7 @@ Copy `.env.example` to `.env` only if you need to override a variable. The examp
 pnpm lint
 pnpm typecheck
 pnpm test
+pnpm --filter @visiox/web test:e2e
 ```
 
 CI runs those plus gitleaks.
