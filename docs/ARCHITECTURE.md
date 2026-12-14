@@ -98,6 +98,8 @@ These stay as documents until someone runs them locally. This repo does not star
 
 ## Clients
 
+`apps/web/preview/index.html` is a committed single-file build of that shell for opening in Spck or as a `file://` page. It does not call GEO CORE. Search and discovery are the labeled mock catalog, the basemap is the MapLibre demo tiles, and the earthquake toggle reads the USGS public feed. Regenerate it with `pnpm --filter web build:preview`.
+
 `apps/web` is the client. `index.html` is the shell: theme is applied before paint, stylesheets are linked by area, and `#root` is the React mount. `src/app-shell.ts` is the module entry. It wires state, theme, the map, location, search and discovery, the bottom sheet, navigation, and the GEO CORE client, then mounts React. React renders the four views (MAP, MARKETPLACE, SERVICES, YOU) as sections. Mock records show a MOCK DATA label. Design tokens come from `packages/design-tokens`. API types come from `packages/contracts`.
 
 ## Secrets

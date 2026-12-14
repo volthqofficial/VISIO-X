@@ -27,9 +27,12 @@ pnpm lint
 pnpm typecheck
 pnpm test
 pnpm --filter @visiox/web test:e2e
+pnpm --filter web build:preview
 ```
 
-CI runs those plus gitleaks.
+CI runs those plus gitleaks, and fails if `apps/web/preview/index.html` is stale.
+
+`apps/web/preview/index.html` is a single file you can open in Spck or any browser without Vite and without GEO CORE. Search and discovery in that file are the labeled mock catalog. The basemap is MapLibre demo tiles. The earthquake toggle reads the USGS public feed. See `apps/web/preview/README.md`.
 
 ## Layout
 

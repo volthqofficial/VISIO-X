@@ -69,3 +69,9 @@ export interface EarthquakeFeature {
 export function fetchLayerData(path: string): Promise<EarthquakeCollection> {
   return apiGet(path);
 }
+
+/** URL of the GEO CORE style, or a style object in the file preview build. */
+export function mapStyleFor(scheme: string): string {
+  const colorScheme = scheme === "light" ? "light" : "dark";
+  return `/v1/map/style?color_scheme=${colorScheme}`;
+}

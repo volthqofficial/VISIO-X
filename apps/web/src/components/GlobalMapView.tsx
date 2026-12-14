@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import maplibregl from "maplibre-gl";
 import { mapSemantic, motion } from "@visiox/design-tokens";
-import { fetchLayerData } from "../api/client.js";
+import { fetchLayerData, mapStyleFor } from "../api/client.js";
 import { EARTHQUAKE_LAYER_ID, type SearchHitView } from "../state/model.js";
 import { useAppState, useDispatch } from "../state/store.js";
 import { useColorScheme } from "../theme/useColorScheme.js";
@@ -36,7 +36,7 @@ export function GlobalMapView() {
     if (!container) return;
     const map = new maplibregl.Map({
       container,
-      style: `/v1/map/style?color_scheme=${schemeRef.current}`,
+      style: mapStyleFor(schemeRef.current),
       center: stateRef.current.mapView.center,
       zoom: stateRef.current.mapView.zoom,
       attributionControl: { compact: false },
@@ -84,7 +84,7 @@ export function GlobalMapView() {
     }
     if (appliedScheme.current === scheme) return;
     appliedScheme.current = scheme;
-    map.setStyle(`/v1/map/style?color_scheme=${scheme}`);
+    map.setStyle(mapStyleFor(scheme));
   }, [scheme]);
 
   useEffect(() => {
