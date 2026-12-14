@@ -127,26 +127,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/routes": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Routing stub
-         * @description Valhalla is the planned engine and is not provisioned.
-         */
-        get: operations["getRoutes"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -250,31 +230,6 @@ export interface components {
             };
         } & {
             [key: string]: unknown;
-        };
-        /**
-         * @description Success body reserved for GET /v1/routes once Valhalla is self-hosted.
-         *     v1 does not return this schema. The route responds with 501 and Error.
-         */
-        Route: {
-            id: string;
-            /** @enum {string} */
-            status: "not_implemented" | "ok";
-            summary?: string;
-            provenance: components["schemas"]["Provenance"];
-        };
-        /** @description Account record. Not served by a v1 endpoint. */
-        User: {
-            id: string;
-            display_name?: string;
-            provenance: components["schemas"]["Provenance"];
-        };
-        /** @description Feature grant for a user. Not served by a v1 endpoint. */
-        Entitlement: {
-            id: string;
-            user_id: string;
-            feature: string;
-            granted: boolean;
-            provenance: components["schemas"]["Provenance"];
         };
         Error: {
             status: number;
@@ -508,29 +463,6 @@ export interface operations {
             };
             /** @description The upstream feed failed. No features were invented. */
             502: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
-    };
-    getRoutes: {
-        parameters: {
-            query?: {
-                from?: string;
-                to?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Routing is not implemented. */
-            501: {
                 headers: {
                     [name: string]: unknown;
                 };

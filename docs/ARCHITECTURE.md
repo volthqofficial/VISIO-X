@@ -4,7 +4,7 @@ VISIO-X is a map-first client. VIREO-X builds it. This repository is the develop
 
 ## Rule: clients do not talk to providers
 
-Web, and later iOS, Android, and desktop, call GEO CORE (`services/geocore`) only. They do not embed provider keys, provider SDKs, or direct provider URLs of their own choosing.
+The web client calls GEO CORE (`services/geocore`) only. It does not embed provider keys, provider SDKs, or direct provider URLs of its own choosing.
 
 GEO CORE holds configuration in environment variables. Variable names are listed in `.env.example`. Values are never committed. There is no secrets file and no key material in the repo.
 
@@ -32,26 +32,25 @@ type Provenance = {
 
 `is_mock: true` means the record is a development stand-in, not a provider result. Clients must show a visible **MOCK DATA** label on any such record. Mock data is never presented as live, licensed, or complete.
 
-GEO CORE does not invent provider payloads, permissions, or endpoints. If a capability is not connected, the API says so (for routing, HTTP 501).
+GEO CORE does not invent provider payloads, permissions, or endpoints. Search and discovery that are not from a provider are marked `is_mock: true`.
 
 ## Layout
 
 ```
-apps/web        TypeScript, React, Vite, MapLibre GL JS
-apps/ios        Later: native Swift, MapLibre Native, Ferrostar. README only.
-apps/android    Later: Kotlin, Jetpack Compose, MapLibre Android. README only.
-apps/desktop    Later: SwiftUI on macOS, Tauri 2 on Windows and Linux. README only.
+apps/web            TypeScript, React, Vite, MapLibre GL JS
 services/geocore    TypeScript Node API gateway (Fastify)
 packages/contracts  OpenAPI 3.1 and generated TypeScript types
 packages/design-tokens
 docs
 ```
 
-pnpm workspaces wire the TypeScript packages together. Platform apps that are still README-only are not workspace packages.
+pnpm workspaces wire those packages together.
+
+Roadmap, not in this repo: iOS (native Swift, MapLibre Native, Ferrostar; needs macOS and Xcode), Android (Kotlin, Jetpack Compose, MapLibre Android), and desktop (SwiftUI on macOS, Tauri 2 on Windows and Linux).
 
 ## GEO CORE
 
-`services/geocore` is the only process allowed to call a data provider. The v1 endpoints below are implemented. Search, places, and discovery use the mock `PlaceProvider`. The earthquake layer is fetched live from USGS. `GET /v1/routes` returns 501. Spec: `packages/contracts`.
+`services/geocore` is the only process allowed to call a data provider. The endpoints below are implemented. Search, places, and discovery use the mock `PlaceProvider`. The earthquake layer is fetched live from USGS. Spec: `packages/contracts`.
 
 | Method | Path | Role |
 | --- | --- | --- |
@@ -62,7 +61,6 @@ pnpm workspaces wire the TypeScript packages together. Platform apps that are st
 | GET | `/v1/map/style` | MapLibre style document the client should render |
 | GET | `/v1/layers` | Layer catalogue |
 | GET | `/v1/layers/{id}/data` | Layer payload, when the layer is served by GEO CORE |
-| GET | `/v1/routes` | Not implemented. Returns 501. Valhalla is the planned engine. |
 
 Search, places, and discovery go through a `PlaceProvider` interface. The v1 implementation is a mock adapter (`is_mock: true`) so a self-hosted Photon geocoder can replace it later without changing the HTTP contract.
 
@@ -87,7 +85,7 @@ These stay as documents until someone runs them locally. This repo does not star
 | Spatial index | H3 |
 | Local analytics | DuckDB |
 | Geocoding | Photon (OpenStreetMap, ODbL), behind `PlaceProvider` |
-| Routing | Valhalla, behind `GET /v1/routes` |
+| Routing | Valhalla. Not implemented. |
 | Weather (later) | MET Norway Locationforecast. The Open-Meteo free tier is non-commercial and is excluded. |
 
 ## Exclusions
@@ -100,9 +98,7 @@ These stay as documents until someone runs them locally. This repo does not star
 
 ## Clients
 
-`apps/web` is the first client: a full-screen MapLibre map, globe projection, and the Home shell described in the product spec. It reads design tokens from `packages/design-tokens` and types from `packages/contracts`.
-
-iOS needs macOS and Xcode, plus MapLibre Native and Ferrostar. Android needs the Android SDK. Desktop needs SwiftUI (macOS) or Tauri 2 (Windows and Linux). Those trees contain a README and no native project yet.
+`apps/web` is the client: a full-screen MapLibre globe and the Home shell (MAP, MARKETPLACE, SERVICES, YOU). It reads design tokens from `packages/design-tokens` and types from `packages/contracts`. Mock records show a MOCK DATA label.
 
 ## Secrets
 

@@ -8,7 +8,6 @@ info:
     Search, places, and discovery in v1 come from a mock adapter and set
     Provenance.is_mock to true. Clients must show a visible MOCK DATA label
     for those records. The earthquake layer is the USGS public-domain feed.
-    Routing is not implemented.
 jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
 servers:
   - url: http://127.0.0.1:8787
@@ -20,7 +19,6 @@ tags:
   - name: discovery
   - name: map
   - name: layers
-  - name: routes
 paths:
   /v1/health:
     get:
@@ -199,30 +197,6 @@ paths:
                 $ref: "#/components/schemas/Error"
         "502":
           description: The upstream feed failed. No features were invented.
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-  /v1/routes:
-    get:
-      operationId: getRoutes
-      tags: [routes]
-      summary: Routing stub
-      description: Valhalla is the planned engine and is not provisioned.
-      parameters:
-        - name: from
-          in: query
-          required: false
-          schema:
-            type: string
-        - name: to
-          in: query
-          required: false
-          schema:
-            type: string
-      responses:
-        "501":
-          description: Routing is not implemented.
           content:
             application/json:
               schema:
@@ -453,51 +427,6 @@ components:
                   type: string
                 development_only:
                   type: boolean
-    Route:
-      type: object
-      additionalProperties: false
-      description: |
-        Success body reserved for GET /v1/routes once Valhalla is self-hosted.
-        v1 does not return this schema. The route responds with 501 and Error.
-      required: [id, status, provenance]
-      properties:
-        id:
-          type: string
-        status:
-          type: string
-          enum: [not_implemented, ok]
-        summary:
-          type: string
-        provenance:
-          $ref: "#/components/schemas/Provenance"
-    User:
-      type: object
-      additionalProperties: false
-      description: Account record. Not served by a v1 endpoint.
-      required: [id, provenance]
-      properties:
-        id:
-          type: string
-        display_name:
-          type: string
-        provenance:
-          $ref: "#/components/schemas/Provenance"
-    Entitlement:
-      type: object
-      additionalProperties: false
-      description: Feature grant for a user. Not served by a v1 endpoint.
-      required: [id, user_id, feature, granted, provenance]
-      properties:
-        id:
-          type: string
-        user_id:
-          type: string
-        feature:
-          type: string
-        granted:
-          type: boolean
-        provenance:
-          $ref: "#/components/schemas/Provenance"
     Error:
       type: object
       additionalProperties: false

@@ -9,7 +9,6 @@ import type { FastifyInstance } from "fastify";
 import type { ValidateFunction } from "ajv";
 import { readOpenApiDocument } from "@visiox/contracts";
 import { buildApp } from "./app.js";
-import { ROUTE_NOT_IMPLEMENTED } from "./httpError.js";
 
 const NOW = new Date("2026-06-01T12:00:00.000Z");
 const usgsSample = JSON.parse(
@@ -38,16 +37,7 @@ function expectValid(validate: ValidateFunction, data: unknown): void {
 
 describe("GEO CORE contract", () => {
   let app: FastifyInstance;
-  const requiredSchemas = [
-    "Place",
-    "SearchResult",
-    "Provenance",
-    "Layer",
-    "Route",
-    "DiscoveryCard",
-    "User",
-    "Entitlement",
-  ];
+  const requiredSchemas = ["Place", "SearchResult", "Provenance", "Layer", "DiscoveryCard"];
 
   afterEach(async () => {
     await app?.close();
@@ -137,29 +127,5 @@ describe("GEO CORE contract", () => {
     expect(quakeBody.features.map((feature: { id: string }) => feature.id)).toEqual(
       usgsSample.features.map((feature) => feature.id),
     );
-
-    const routes = await app.inject({ method: "GET", url: "/v1/routes?from=a&to=b" });
-    expect(routes.statusCode).toBe(501);
-    expectValid(schemas.Error!, routes.json());
-    expect(routes.json().message).toBe(ROUTE_NOT_IMPLEMENTED);
-
-    expectValid(schemas.Route!, {
-      id: "vx:route:none",
-      status: "not_implemented",
-      summary: "Schema reserved for Valhalla. Not returned by v1.",
-      provenance: place.json().provenance,
-    });
-    expectValid(schemas.User!, {
-      id: "vx:user:none",
-      display_name: "Not served in v1",
-      provenance: place.json().provenance,
-    });
-    expectValid(schemas.Entitlement!, {
-      id: "vx:entitlement:none",
-      user_id: "vx:user:none",
-      feature: "routing",
-      granted: false,
-      provenance: place.json().provenance,
-    });
   });
 });
