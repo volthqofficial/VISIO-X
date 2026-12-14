@@ -1,15 +1,15 @@
+import type { ComponentType } from "react";
 import { USER_ZOOM } from "../state/model.js";
 import { useAppState, useDispatch } from "../state/store.js";
 import { useLocationRequest } from "./LocationManager.js";
-import { MapLayerSelector } from "./MapLayerSelector.js";
 
-export function MapControls() {
+export function MapControls({ LayerSelector }: { LayerSelector: ComponentType }) {
   const state = useAppState();
   const dispatch = useDispatch();
   const request = useLocationRequest();
   return (
     <div className="map-controls" data-testid="map-controls">
-      <MapLayerSelector />
+      <LayerSelector />
       <button type="button" aria-label="Zoom in" onClick={() => window.__visioxMap?.zoomIn()}>
         +
       </button>
