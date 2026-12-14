@@ -5,46 +5,26 @@ body[data-layout="desktop"] .shell {
 }
 
 body[data-layout="desktop"] .panel { display: flex; }
-body[data-layout="desktop"] .top-search {
-  position: static;
-  right: auto;
-}
-body[data-layout="desktop"] .primary-nav {
-  position: static;
-  transform: none;
-  width: auto;
-  border-radius: var(--vx-radius-lg);
-}
-body[data-layout="desktop"] .primary-nav button {
-  font-size: 0.8rem;
-  padding: 0 var(--vx-space-2);
-}
+
 body[data-layout="desktop"] .permission-prompt {
-  left: 424px;
-  right: auto;
+  left: auto;
+  right: 24px;
   width: 360px;
   bottom: auto;
-  top: var(--vx-space-6);
+  top: 88px;
 }
-body[data-layout="desktop"] .maplibregl-ctrl-bottom-left { bottom: 0; }
+
+body[data-layout="desktop"] .maplibregl-ctrl-bottom-right {
+  bottom: 20px;
+  right: 16px;
+}
 
 body[data-layout="tablet"] .sheet {
   left: 50%;
   right: auto;
   width: min(560px, calc(100% - 32px));
   transform: translateX(-50%);
-  border-radius: var(--vx-radius-sheet);
-  bottom: 5.5rem;
 }
-body[data-layout="tablet"] .primary-nav {
-  left: 50%;
-  right: auto;
-  transform: translateX(-50%);
-  width: min(640px, calc(100% - 32px));
-  border-radius: var(--vx-radius-pill);
-  bottom: var(--vx-space-3);
-}
-body[data-layout="tablet"] .top-search { right: var(--vx-space-3); }
 
 @media (prefers-reduced-motion: reduce) {
   .sheet { transition: none; }

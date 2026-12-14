@@ -1,8 +1,14 @@
 (function (VX) {
   var SPRING = { stiffness: 420, damping: 34, mass: 1 };
   var sheet = null;
-  var height = 132;
-  var motion = { position: 132, velocity: 0 };
+  var PEEK = 84;
+  var ORDER = ["COLLAPSED", "HALF", "EXPANDED"];
+  var LABEL = { COLLAPSED: "Collapsed", HALF: "Half", EXPANDED: "Expanded" };
+  var height = PEEK;
+  var motion = { position: PEEK, velocity: 0 };
+  var dragVelocity = 0;
+  var lastMoveY = 0;
+  var lastMoveT = 0;
   var frame = 0;
   var last = 0;
   var dragging = false;
@@ -17,16 +23,17 @@
   function targetFor(position) {
     if (position === "EXPANDED") return expanded();
     if (position === "HALF") return half();
-    return 132;
+    return PEEK;
   }
   function nearest(value) {
+    var biased = value + (dragVelocity > 0.45 ? 90 : dragVelocity < -0.45 ? -90 : 0);
     var options = [
-      { position: "COLLAPSED", height: 132 },
+      { position: "COLLAPSED", height: PEEK },
       { position: "HALF", height: half() },
       { position: "EXPANDED", height: expanded() },
     ];
     return options.reduce(function (best, item) {
-      return Math.abs(item.height - value) < Math.abs(best.height - value) ? item : best;
+      return Math.abs(item.height - biased) < Math.abs(best.height - biased) ? item : best;
     });
   }
   function apply(value) {
@@ -75,10 +82,14 @@
     if (frames.length > 300) frames.splice(0, frames.length - 300);
   }
   function move(clientY) {
-    var next = Math.min(expanded(), Math.max(96, originHeight + (originY - clientY)));
+    var now = performance.now();
+    if (lastMoveT) dragVelocity = (lastMoveY - clientY) / Math.max(now - lastMoveT, 1);
+    lastMoveY = clientY;
+    lastMoveT = now;
+    var next = Math.min(expanded(), Math.max(PEEK, originHeight + (originY - clientY)));
     motion.position = next;
     apply(next);
-    record(performance.now());
+    record(now);
   }
   function onMove(event) {
     if (!dragging) return;
@@ -104,11 +115,37 @@
     originY = event.clientY;
     originHeight = height;
     lastSample = 0;
+    lastMoveY = event.clientY;
+    lastMoveT = 0;
+    dragVelocity = 0;
     if (frame) window.cancelAnimationFrame(frame);
     window.addEventListener("pointermove", onMove);
     window.addEventListener("mousemove", onMove);
     window.addEventListener("pointerup", onUp);
     window.addEventListener("mouseup", onUp);
+  }
+
+  function setAria(position) {
+    var handle = document.getElementById("sheet-handle");
+    if (!handle) return;
+    var index = Math.max(0, ORDER.indexOf(position));
+    handle.setAttribute("aria-valuenow", String(index));
+    handle.setAttribute("aria-valuetext", LABEL[position] || "Collapsed");
+  }
+
+  function onKey(event) {
+    var index = ORDER.indexOf(VX.getState().sheet);
+    if (index < 0) index = 0;
+    var next = "";
+    if (event.key === "ArrowUp" || event.key === "ArrowRight") next = ORDER[Math.min(ORDER.length - 1, index + 1)];
+    else if (event.key === "ArrowDown" || event.key === "ArrowLeft") next = ORDER[Math.max(0, index - 1)];
+    else if (event.key === "Enter" || event.key === " ") next = ORDER[(index + 1) % ORDER.length];
+    else if (event.key === "Home") next = "COLLAPSED";
+    else if (event.key === "End") next = "EXPANDED";
+    if (!next) return;
+    event.preventDefault();
+    dragVelocity = 0;
+    springTo(next);
   }
 
   function animate() {
@@ -120,17 +157,17 @@
   VX.sheet = {
     start: function () {
       sheet = document.getElementById("sheet");
-      apply(132);
+      apply(PEEK);
       var handle = document.getElementById("sheet-handle");
       handle.addEventListener("pointerdown", onDown);
       handle.addEventListener("mousedown", onDown);
-      document.getElementById("detent-collapsed").addEventListener("click", function () { springTo("COLLAPSED"); });
-      document.getElementById("detent-half").addEventListener("click", function () { springTo("HALF"); });
-      document.getElementById("detent-expanded").addEventListener("click", function () { springTo("EXPANDED"); });
+      handle.addEventListener("keydown", onKey);
       document.getElementById("reset-sheet").addEventListener("click", function () { springTo("COLLAPSED"); });
+      setAria("COLLAPSED");
     },
     sync: function (position) {
       sheet.dataset.position = position;
+      setAria(position);
       if (dragging) return;
       if (Math.abs(height - targetFor(position)) < 1) return;
       animate();

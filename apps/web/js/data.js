@@ -36,9 +36,10 @@
   }
 
   function matches(item, query) {
-    var text = query.trim().toLowerCase();
-    if (!text) return false;
-    return item.title.toLowerCase().indexOf(text) !== -1 || item.category.toLowerCase().indexOf(text) !== -1;
+    var tokens = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    if (!tokens.length) return false;
+    var haystack = (item.title + " " + item.category + " " + item.country_name).toLowerCase();
+    return tokens.every(function (token) { return haystack.indexOf(token) !== -1; });
   }
 
   VX.data = {
@@ -67,9 +68,10 @@
       return PLACES.filter(function (item) { return item.id === id; })[0] || null;
     },
     style: function () {
-      var water = css("--vx-map-water") || "#0E1A22";
-      var land = css("--vx-map-land") || "#243028";
-      var line = css("--vx-map-coastline") || "#8AA399";
+      var water = css("--vx-map-water") || "#07090c";
+      var land = css("--vx-map-land") || "#15191e";
+      var line = css("--vx-map-coastline") || "#3a414a";
+      var label = css("--vx-map-label") || "#8b939c";
       return {
         version: 8,
         name: "VISIO-X development",
@@ -85,14 +87,30 @@
         layers: [
           { id: "background", type: "background", paint: { "background-color": water } },
           { id: "land", type: "fill", source: "demotiles", "source-layer": "countries", paint: { "fill-color": land } },
-          { id: "coast", type: "line", source: "demotiles", "source-layer": "countries", paint: { "line-color": line, "line-width": 1 } },
+          { id: "coast", type: "line", source: "demotiles", "source-layer": "countries", paint: { "line-color": line, "line-width": 0.75 } },
+          {
+            id: "names",
+            type: "symbol",
+            source: "demotiles",
+            "source-layer": "countries",
+            minzoom: 3,
+            layout: {
+              "text-field": ["coalesce", ["get", "name"], ["get", "NAME"]],
+              "text-font": ["Open Sans Semibold"],
+              "text-size": 11,
+              "text-max-width": 8,
+            },
+            paint: {
+              "text-color": label,
+              "text-halo-color": water,
+              "text-halo-width": 1,
+            },
+          },
         ],
       };
     },
-    quakeColor: function (magnitude) {
-      if (magnitude >= 6) return css("--vx-map-earthquake-major") || "#E15B5B";
-      if (magnitude >= 4.5) return css("--vx-map-earthquake-moderate") || "#D4652F";
-      return css("--vx-map-earthquake-minor") || "#E0A045";
+    quakeColor: function () {
+      return css("--vx-map-earthquake-minor") || "#F5A524";
     },
     earthquakes: function () {
       if (typeof navigator !== "undefined" && navigator.onLine === false) return Promise.reject(offline());

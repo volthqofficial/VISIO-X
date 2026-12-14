@@ -68,11 +68,9 @@
         results: results,
         selectedId: null,
         discovery: "SEARCH",
-        sheet: results.length ? "HALF" : VX.getState().sheet,
       });
       if (!results.length) setStatus("empty", "Nothing in the development catalog matches that search.");
       else setStatus(null, "");
-      if (results.length) VX.sheet.sync("HALF");
     }).catch(function (error) {
       VX.patch({ query: trimmed, results: [], discovery: "SEARCH" });
       setStatus(error.code === "offline" ? "offline" : "error", error.message || "Search is unavailable.");
