@@ -106,7 +106,11 @@ test("AC-6 three sheet positions", async ({ page }) => {
   await expect(sheet).toHaveAttribute("data-position", "EXPANDED");
   await page.keyboard.press("Enter");
   await expect(sheet).toHaveAttribute("data-position", "COLLAPSED");
-  await expect.poll(async () => Number(await sheet.getAttribute("data-height"))).toBeLessThan(90);
+  await expect.poll(async () => {
+    const height = Number(await sheet.getAttribute("data-height"));
+    const collapsed = Number(await sheet.getAttribute("data-collapsed")) || 160;
+    return height <= collapsed + 4;
+  }).toBe(true);
   const box = await handle.boundingBox();
   if (!box) throw new Error("missing handle");
   await page.mouse.move(box.x + box.width / 2, box.y + 8);
@@ -268,7 +272,19 @@ test("the earthquake layer can be toggled", async ({ page }) => {
   await expect(page.getByTestId("map")).toHaveAttribute("data-map-ready", "true");
   await page.getByTestId("layers-button").click();
   await expect(page.getByTestId("dev-basemap-note")).toContainText("Protomaps");
+  await expect(page.getByTestId("view-globe")).toHaveAttribute("aria-pressed", "true");
+  await page.getByTestId("view-mercator").click();
+  await expect(page.getByTestId("map")).toHaveAttribute("data-projection", "mercator");
+  await expect(page.getByTestId("starfield")).toBeHidden();
+  await page.getByTestId("view-globe").click();
+  await expect(page.getByTestId("map")).toHaveAttribute("data-projection", "globe");
+  await expect(page.getByTestId("starfield")).toBeVisible();
   await page.getByTestId("layer-usgs-earthquakes").click();
   await expect(page.getByTestId("map")).toHaveAttribute("data-earthquakes", "ready", { timeout: 20_000 });
   await expect(page.getByText("U.S. Geological Survey")).toBeVisible();
+  await expect.poll(async () => page.evaluate(() => {
+    const raw = window.VisioX.map && window.VisioX.map.raw;
+    if (!raw || !raw.getLayer("quakes")) return 0;
+    return raw.querySourceFeatures("quakes").length;
+  })).toBeGreaterThan(0);
 });

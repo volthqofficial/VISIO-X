@@ -144,8 +144,8 @@
   }
 
   VX.theme.start();
-  VX.navigation.start();
   VX.sheet.start();
+  VX.navigation.start();
   VX.search.start();
   VX.location.start();
   VX.map.start(VX.getState());
@@ -160,7 +160,26 @@
     panel.hidden = !panel.hidden;
     button.setAttribute("aria-expanded", panel.hidden ? "false" : "true");
   });
+  document.getElementById("view-globe").addEventListener("click", function () {
+    VX.map.setProjection("globe", true);
+  });
+  document.getElementById("view-mercator").addEventListener("click", function () {
+    VX.map.setProjection("mercator", true);
+  });
   document.getElementById("layer-usgs").addEventListener("click", toggleQuakes);
+  VX.setAvatar = function (url) {
+    var img = document.getElementById("you-avatar-img");
+    if (!img) return;
+    if (!url) {
+      img.hidden = true;
+      img.removeAttribute("src");
+      return;
+    }
+    img.alt = "";
+    img.onload = function () { img.hidden = false; };
+    img.onerror = function () { img.hidden = true; };
+    img.src = url;
+  };
   document.getElementById("theme-toggle").addEventListener("click", function () {
     VX.theme.set(VX.theme.current() === "dark" ? "light" : "dark");
   });

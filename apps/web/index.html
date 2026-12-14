@@ -47,8 +47,9 @@
     <div id="shell-announcer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
     <main id="main" class="shell" data-layout="phone">
       <aside class="panel" id="panel" aria-label="Context"></aside>
-      <div class="stage">
-        <div id="map" class="map" data-testid="map" data-permission="UNKNOWN" data-map-mode="GLOBAL" data-discovery="GLOBAL" data-map-center="0.0000,20.0000" data-map-zoom="1.50" data-map-ready="false" data-earthquakes="off" role="application" aria-label="World map"></div>
+      <div class="stage" id="stage" data-stars="on" data-projection="globe">
+        <canvas id="starfield" data-testid="starfield" aria-hidden="true"></canvas>
+        <div id="map" class="map" data-testid="map" data-permission="UNKNOWN" data-map-mode="GLOBAL" data-discovery="GLOBAL" data-map-center="0.0000,20.0000" data-map-zoom="1.50" data-map-ready="false" data-earthquakes="off" data-projection="globe" role="application" aria-label="World map"></div>
         <div class="vx-search-wrap" id="top-search">
           <form class="vx-search" id="search-form" role="search">
             <span class="vx-search__icon" aria-hidden="true">
@@ -73,9 +74,13 @@
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21"></path></svg>
           </button>
           <div id="layer-panel" class="layer-panel vx-glass" hidden>
+            <p class="layer-label">Map view</p>
+            <ul>
+              <li><button type="button" id="view-globe" data-testid="view-globe" aria-pressed="true">Globe view</button></li>
+              <li><button type="button" id="view-mercator" data-testid="view-mercator" aria-pressed="false">Standard map</button></li>
+            </ul>
             <p data-testid="dev-basemap-note">Development basemap: Natural Earth via MapLibre demotiles. Production uses self-hosted Protomaps PMTiles.</p>
             <ul>
-              <li><button type="button" aria-pressed="true" disabled>Basemap</button></li>
               <li><button type="button" id="layer-usgs" data-testid="layer-usgs-earthquakes" aria-pressed="false">Earthquakes M2.5+</button></li>
             </ul>
           </div>
@@ -113,36 +118,39 @@
               </section>
             </div>
           </div>
+          <nav class="vx-nav" id="primary-nav" data-testid="primary-nav" aria-label="Primary">
+            <span class="vx-nav__indicator" id="nav-indicator" aria-hidden="true"></span>
+            <button type="button" data-testid="nav-MAP" data-section="MAP" aria-current="page">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5l5-2 6 2 5-2v13l-5 2-6-2-5 2v-13z"></path><path d="M9 4.5v13M15 6.5v13"></path></svg>
+              <span>MAP</span>
+            </button>
+            <button type="button" data-testid="nav-MARKETPLACE" data-section="MARKETPLACE">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 8.5h11l-.7 10.2a1 1 0 0 1-1 .8H8.2a1 1 0 0 1-1-.8L6.5 8.5z"></path><path d="M9 8.5V7a3 3 0 0 1 6 0v1.5"></path></svg>
+              <span>MARKETPLACE</span>
+            </button>
+            <button type="button" data-testid="nav-SERVICES" data-section="SERVICES">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 15.5h13"></path><path d="M7.5 15.5c.2-3.6 1.4-5.8 4.5-6.8 3.1 1 4.3 3.2 4.5 6.8"></path><path d="M12 8.7V6.4"></path><path d="M10.4 17.4a1.6 1.6 0 0 0 3.2 0"></path></svg>
+              <span>SERVICES</span>
+            </button>
+            <button type="button" data-testid="nav-YOU" data-section="YOU">
+              <span class="vx-avatar" data-testid="you-avatar">
+                <img id="you-avatar-img" alt="" hidden />
+                <span class="vx-avatar__fallback" aria-hidden="true"></span>
+              </span>
+              <span>YOU</span>
+            </button>
+          </nav>
         </section>
-      </div>
-      <div class="permission-prompt" id="location-prompt" data-testid="location-prompt" role="dialog" aria-labelledby="location-title">
-        <h2 id="location-title">Location</h2>
-        <p>VISIO-X can center the map on you. The choice stays on this device.</p>
-        <div class="prompt-actions">
-          <button type="button" id="location-allow" data-testid="location-allow">Enable location</button>
-          <button type="button" id="location-skip" data-testid="location-skip">Continue without location</button>
+        <div class="permission-prompt vx-glass" id="location-prompt" data-testid="location-prompt" role="dialog" aria-labelledby="location-title">
+          <h2 id="location-title">Location</h2>
+          <p>VISIO-X can center the map on you. The choice stays on this device.</p>
+          <div class="prompt-actions">
+            <button type="button" id="location-allow" data-testid="location-allow">Enable location</button>
+            <button type="button" id="location-skip" data-testid="location-skip">Continue without location</button>
+          </div>
         </div>
       </div>
     </main>
-    <nav class="vx-nav vx-glass" id="primary-nav" data-testid="primary-nav" aria-label="Primary">
-      <span class="vx-nav__indicator" id="nav-indicator" aria-hidden="true"></span>
-      <button type="button" data-testid="nav-MAP" data-section="MAP" aria-current="page">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5l5-2 6 2 5-2v13l-5 2-6-2-5 2v-13z"></path><path d="M9 4.5v13M15 6.5v13"></path></svg>
-        <span>MAP</span>
-      </button>
-      <button type="button" data-testid="nav-MARKETPLACE" data-section="MARKETPLACE">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1"></rect><rect x="13" y="4" width="7" height="7" rx="1"></rect><rect x="4" y="13" width="7" height="7" rx="1"></rect><rect x="13" y="13" width="7" height="7" rx="1"></rect></svg>
-        <span>MARKETPLACE</span>
-      </button>
-      <button type="button" data-testid="nav-SERVICES" data-section="SERVICES">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="2"></circle><circle cx="18" cy="7" r="2"></circle><circle cx="18" cy="17" r="2"></circle><path d="M8 12h8M16.2 8.6l-6.2 2.2M16.2 15.4l-6.2-2.2"></path></svg>
-        <span>SERVICES</span>
-      </button>
-      <button type="button" data-testid="nav-YOU" data-section="YOU">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3"></circle><path d="M5.5 19.5c1.2-3 3.4-4.5 6.5-4.5s5.3 1.5 6.5 4.5"></path></svg>
-        <span>YOU</span>
-      </button>
-    </nav>
     <!-- VENDOR -->
     <script src="./vendor/maplibre-gl.js"></script>
     <!-- STATE -->
