@@ -295,12 +295,19 @@ test("round 4 sections, feed, and layers motion", async ({ page }) => {
   const panel = page.locator("#layer-panel");
   await expect(panel).toHaveCSS("transition-duration", /0\.34s/);
   await expect(panel).toHaveCSS("transition-timing-function", /cubic-bezier\(0\.16,\s*1,\s*0\.3,\s*1\)/);
+  await page.evaluate(() => {
+    const node = document.getElementById("layer-panel");
+    const target = window as Window & { __layerMid?: number | null };
+    target.__layerMid = null;
+    const timer = window.setInterval(() => {
+      if (!node) return;
+      const opacity = Number(getComputedStyle(node).opacity);
+      if (opacity > 0.08 && opacity < 0.98) target.__layerMid = opacity;
+    }, 16);
+    window.setTimeout(() => window.clearInterval(timer), 1200);
+  });
   await page.getByTestId("layers-button").click();
-  const midOpacity = await page.waitForFunction(() => {
-    const opacity = Number(getComputedStyle(document.getElementById("layer-panel") as HTMLElement).opacity);
-    return opacity > 0.08 && opacity < 0.98 ? opacity : false;
-  }, null, { timeout: 1500, polling: 16 });
-  expect(Number(await midOpacity.jsonValue())).toBeGreaterThan(0.08);
+  await expect.poll(async () => page.evaluate(() => (window as Window & { __layerMid?: number | null }).__layerMid ?? 0)).toBeGreaterThan(0.08);
   await expect(panel).toHaveCSS("opacity", "1");
   await page.getByTestId("sheet-handle").focus();
   await page.keyboard.press("ArrowUp");
@@ -321,9 +328,10 @@ test("round 4 sections, feed, and layers motion", async ({ page }) => {
   await page.getByTestId("nav-SERVICES").click();
   await expect(page.getByTestId("services")).toContainText("No service provider is connected.");
   await page.getByTestId("nav-YOU").click();
-  await expect(page.getByRole("heading", { name: "Guest" })).toBeVisible();
-  await expect(page.getByText("Not signed in")).toBeVisible();
-  await expect(page.getByRole("switch", { name: "Appearance" })).toBeVisible();
+  await expect(page.locator("#profile-name-input")).toHaveValue("Guest");
+  await expect(page.getByText(/Member since/)).toBeVisible();
+  await expect(page.locator("#appearance-value")).toHaveText("System");
+  await expect(page.getByRole("button", { name: "Appearance" })).toBeVisible();
   await expect(page.getByRole("switch", { name: "Map view" })).toBeVisible();
   const hero = await page.getByTestId("you-hero-avatar").boundingBox();
   expect(hero && hero.width).toBeGreaterThan(80);
@@ -333,4 +341,38 @@ test("round 4 sections, feed, and layers motion", async ({ page }) => {
   await expect(page.getByTestId("sheet")).toHaveAttribute("data-position", "COLLAPSED");
   await expect(page.locator(".vx-search-wrap")).toHaveCSS("opacity", "1");
   await expect(page.locator(".map-controls")).toHaveCSS("visibility", "visible");
+});
+
+test("expanded sheet collapses after the feed is scrolled and dragged down", async ({ page }) => {
+  await page.goto(HOME);
+  await page.getByTestId("location-skip").click();
+  const sheet = page.getByTestId("sheet");
+  const handle = page.getByTestId("sheet-handle");
+  await handle.focus();
+  await page.keyboard.press("ArrowUp");
+  await page.keyboard.press("ArrowUp");
+  await expect(sheet).toHaveAttribute("data-position", "EXPANDED");
+  await page.waitForFunction(() => Number(document.getElementById("sheet")?.dataset.height) > 700);
+  await page.locator("#sheet-body").evaluate((node) => { node.scrollTop = 480; });
+  await expect.poll(async () => page.locator("#sheet-body").evaluate((node) => node.scrollTop)).toBeGreaterThan(40);
+  const handleBox = await handle.boundingBox();
+  if (!handleBox) throw new Error("missing handle");
+  await page.mouse.move(handleBox.x + handleBox.width / 2, handleBox.y + 12);
+  await page.mouse.down();
+  await page.mouse.move(handleBox.x + handleBox.width / 2, handleBox.y + 460, { steps: 16 });
+  await page.mouse.up();
+  await expect(sheet).not.toHaveAttribute("data-position", "EXPANDED");
+
+  await handle.focus();
+  await page.keyboard.press("End");
+  await expect(sheet).toHaveAttribute("data-position", "EXPANDED");
+  await page.waitForFunction(() => Number(document.getElementById("sheet")?.dataset.height) > 700);
+  await page.locator("#sheet-body").evaluate((node) => { node.scrollTop = 0; });
+  const body = await page.locator("#sheet-body").boundingBox();
+  if (!body) throw new Error("missing sheet body");
+  await page.mouse.move(body.x + 48, body.y + 70);
+  await page.mouse.down();
+  await page.mouse.move(body.x + 48, body.y + 420, { steps: 16 });
+  await page.mouse.up();
+  await expect(sheet).not.toHaveAttribute("data-position", "EXPANDED");
 });
