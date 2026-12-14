@@ -70,6 +70,7 @@ test("AC-4 search works without location permission", async ({ page }) => {
   await page.goto(HOME);
   await page.getByTestId("location-skip").click();
   await page.getByTestId("search-input").fill("Tokyo");
+  await expect(page.locator(".vx-suggestions")).toHaveClass(/is-open/);
   await expect(page.getByTestId("search-result").first()).toContainText("Tokyo");
   await expect(page.getByTestId("map")).toHaveAttribute("data-permission", "UNKNOWN");
 });
@@ -95,14 +96,17 @@ test("AC-6 three sheet positions", async ({ page }) => {
   await page.getByTestId("location-skip").click();
   const sheet = page.getByTestId("sheet");
   await expect(sheet).toHaveAttribute("data-position", "COLLAPSED");
-  await page.getByTestId("detent-HALF").click();
-  await expect(sheet).toHaveAttribute("data-position", "HALF");
-  await page.getByTestId("detent-EXPANDED").click();
-  await expect(sheet).toHaveAttribute("data-position", "EXPANDED");
-  await page.getByTestId("detent-COLLAPSED").click();
-  await expect(sheet).toHaveAttribute("data-position", "COLLAPSED");
-  await expect.poll(async () => Number(await sheet.getAttribute("data-height"))).toBeLessThan(160);
+  await expect(page.getByTestId("detent-HALF")).toHaveCount(0);
   const handle = page.getByTestId("sheet-handle");
+  await handle.focus();
+  await page.keyboard.press("ArrowUp");
+  await expect(sheet).toHaveAttribute("data-position", "HALF");
+  await expect(handle).toHaveAttribute("aria-valuetext", "Half");
+  await page.keyboard.press("ArrowUp");
+  await expect(sheet).toHaveAttribute("data-position", "EXPANDED");
+  await page.keyboard.press("Enter");
+  await expect(sheet).toHaveAttribute("data-position", "COLLAPSED");
+  await expect.poll(async () => Number(await sheet.getAttribute("data-height"))).toBeLessThan(90);
   const box = await handle.boundingBox();
   if (!box) throw new Error("missing handle");
   await page.mouse.move(box.x + box.width / 2, box.y + 8);
@@ -115,7 +119,9 @@ test("AC-6 three sheet positions", async ({ page }) => {
 test("AC-7 the sheet does not block map pan", async ({ page }) => {
   await page.goto(HOME);
   await page.getByTestId("location-skip").click();
-  await page.getByTestId("detent-HALF").click();
+  await page.getByTestId("sheet-handle").focus();
+  await page.keyboard.press("ArrowUp");
+  await expect(page.getByTestId("sheet")).toHaveAttribute("data-position", "HALF");
   await expect(page.getByTestId("map")).toHaveAttribute("data-map-ready", "true");
   const before = await centerOf(page);
   const map = await page.getByTestId("map").boundingBox();
@@ -205,7 +211,9 @@ test("AC-12 phone, tablet, and desktop layouts", async ({ page }) => {
 test("AC-13 text over the map is legible to axe", async ({ page }) => {
   await page.goto(HOME);
   await page.getByTestId("location-skip").click();
-  await page.getByTestId("detent-HALF").click();
+  await page.getByTestId("sheet-handle").focus();
+  await page.keyboard.press("ArrowUp");
+  await expect(page.getByTestId("sheet")).toHaveAttribute("data-position", "HALF");
   const phone = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
   expect(phone.violations).toEqual([]);
   await page.setViewportSize(DESKTOP);

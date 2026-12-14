@@ -18,11 +18,15 @@
     list.length = 0;
   }
 
-  function dot(fill, label, placeId) {
+  function dot(fill, label, placeId, size) {
     var button = document.createElement("button");
     button.type = "button";
     button.className = "marker";
     button.style.background = fill;
+    if (size) {
+      button.style.width = size + "px";
+      button.style.height = size + "px";
+    }
     button.setAttribute("aria-label", label);
     if (placeId) {
       button.dataset.testid = "place-marker";
@@ -39,8 +43,9 @@
     clear(markers);
     if (!map) return;
     state.results.forEach(function (item) {
-      var fill = item.id === state.selectedId ? color("--vx-map-selected", "#E6C35C") : color("--vx-map-user-location", "#3DDC97");
-      var marker = new maplibregl.Marker({ element: dot(fill, item.title, item.id) })
+      var selected = item.id === state.selectedId;
+      var fill = selected ? color("--vx-map-selected", "#f4f6f8") : "#8b939c";
+      var marker = new maplibregl.Marker({ element: dot(fill, item.title, item.id, selected ? 12 : 8) })
         .setLngLat(item.center)
         .addTo(map);
       markers.push(marker);
@@ -52,7 +57,7 @@
     userMarker = null;
     if (!map || !state.userLocation) return;
     userMarker = new maplibregl.Marker({
-      element: dot(color("--vx-map-user-location", "#3DDC97"), "Your location"),
+      element: dot(color("--vx-map-user-location", "#d7dbe0"), "Your location", "", 12),
     }).setLngLat(state.userLocation).addTo(map);
   }
 
@@ -63,14 +68,23 @@
         style: VX.data.style(),
         center: state.center,
         zoom: state.zoom,
-        attributionControl: true,
+        attributionControl: { compact: true },
         maplibreLogo: false,
         canvasContextAttributes: { preserveDrawingBuffer: true, failIfMajorPerformanceCaveat: false },
       });
+      function collapseAttribution() {
+        var node = document.querySelector(".maplibregl-ctrl-attrib");
+        if (!node) return;
+        node.classList.add("maplibregl-compact");
+        node.classList.remove("maplibregl-compact-show");
+        node.removeAttribute("open");
+      }
       map.on("load", function () {
         map.setProjection({ type: "globe" });
+        collapseAttribution();
         setReady(true);
       });
+      map.on("resize", collapseAttribution);
       map.on("dragend", function () {
         var center = map.getCenter();
         VX.patch({
@@ -80,14 +94,12 @@
           animate: false,
         });
       });
-      document.getElementById("zoom-in").addEventListener("click", function () { map.zoomIn(); });
-      document.getElementById("zoom-out").addEventListener("click", function () { map.zoomOut(); });
     },
     sync: function (state, previous) {
       if (!map) return;
       var moved = !previous || previous.center[0] !== state.center[0] || previous.center[1] !== state.center[1] || previous.zoom !== state.zoom;
       if (moved && (state.animate || state.mapMode !== "MANUAL")) {
-        map.flyTo({ center: state.center, zoom: state.zoom, essential: true });
+        map.flyTo({ center: state.center, zoom: state.zoom, speed: 0.85, curve: 1.4, essential: false });
         if (state.animate) VX.patch({ animate: false });
       }
       if (!previous || previous.results !== state.results || previous.selectedId !== state.selectedId) renderPlaces(state);
@@ -106,9 +118,12 @@
         var coords = feature.geometry && feature.geometry.coordinates;
         var mag = feature.properties && feature.properties.mag;
         if (!coords) return;
-        var marker = new maplibregl.Marker({
-          element: dot(VX.data.quakeColor(Number(mag) || 0), "Magnitude " + mag),
-        }).setLngLat([coords[0], coords[1]]).addTo(map);
+        var magnitude = Number(mag) || 2.5;
+        var size = Math.round(Math.max(8, Math.min(28, 4 + magnitude * 3)));
+        var element = dot(VX.data.quakeColor(), "Magnitude " + magnitude, "", size);
+        element.className = "marker marker-quake";
+        element.style.boxShadow = "0 0 0 4px rgba(245, 165, 36, 0.18), 0 0 12px rgba(245, 165, 36, 0.55)";
+        var marker = new maplibregl.Marker({ element: element }).setLngLat([coords[0], coords[1]]).addTo(map);
         quakeMarkers.push(marker);
       });
     },

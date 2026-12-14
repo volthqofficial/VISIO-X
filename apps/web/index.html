@@ -18,6 +18,7 @@
     <!-- NAVIGATION -->
     <link rel="stylesheet" href="./css/navigation.css" />
     <!-- SEARCH & DISCOVERY -->
+    <link rel="stylesheet" href="./css/search.css" />
     <link rel="stylesheet" href="./css/discovery.css" />
     <!-- RESPONSIVE -->
     <link rel="stylesheet" href="./css/responsive.css" />
@@ -46,45 +47,52 @@
     <div id="shell-announcer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
     <main id="main" class="shell" data-layout="phone">
       <aside class="panel" id="panel" aria-label="Context"></aside>
-      <header class="top-search" id="top-search">
-        <div class="wordmark">
-          <p class="wordmark-label">Wordmark placeholder</p>
-          <p class="wordmark-text">VISIO-X</p>
-          <p class="slogan">UNDERSTAND THE WORLD</p>
-        </div>
-        <form class="search" role="search" onsubmit="return false;">
-          <label class="sr-only" for="search-input">Search</label>
-          <input id="search-input" data-testid="search-input" type="search" placeholder="Search anywhere in the world" autocomplete="off" />
-        </form>
-      </header>
       <div class="stage">
         <div id="map" class="map" data-testid="map" data-permission="UNKNOWN" data-map-mode="GLOBAL" data-discovery="GLOBAL" data-map-center="0.0000,20.0000" data-map-zoom="1.50" data-map-ready="false" data-earthquakes="off" role="application" aria-label="World map"></div>
+        <div class="vx-search-wrap" id="top-search">
+          <form class="vx-search" id="search-form" role="search">
+            <span class="vx-search__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.2-3.2"></path></svg>
+            </span>
+            <label class="sr-only" for="search-input">Search</label>
+            <input class="vx-search__input" id="search-input" data-testid="search-input" type="search" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="search-results" placeholder="Search anywhere in the world" autocomplete="off" />
+            <div class="vx-search__actions">
+              <button type="button" class="vx-search__clear" id="search-clear" hidden aria-label="Clear search">×</button>
+            </div>
+          </form>
+          <div class="vx-suggestions" id="search-suggestions">
+            <span class="vx-suggestions__section-label">Places</span>
+            <div id="search-results" data-testid="search-results" role="listbox" aria-label="Search suggestions"></div>
+          </div>
+        </div>
         <div class="map-controls" data-testid="map-controls">
-          <button type="button" id="layers-button" data-testid="layers-button" aria-expanded="false">Layers</button>
-          <div id="layer-panel" class="layer-panel" hidden>
+          <button type="button" class="vx-icon-btn" id="layers-button" data-testid="layers-button" aria-expanded="false" aria-label="Layers">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l8 4.5-8 4.5-8-4.5 8-4.5z"></path><path d="M4 12.5l8 4.5 8-4.5"></path><path d="M4 16.5l8 4.5 8-4.5"></path></svg>
+          </button>
+          <button type="button" class="vx-icon-btn" id="locate" data-testid="locate" aria-label="Locate">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21"></path></svg>
+          </button>
+          <div id="layer-panel" class="layer-panel vx-glass" hidden>
             <p data-testid="dev-basemap-note">Development basemap: Natural Earth via MapLibre demotiles. Production uses self-hosted Protomaps PMTiles.</p>
             <ul>
               <li><button type="button" aria-pressed="true" disabled>Basemap</button></li>
               <li><button type="button" id="layer-usgs" data-testid="layer-usgs-earthquakes" aria-pressed="false">Earthquakes M2.5+</button></li>
             </ul>
           </div>
-          <button type="button" id="zoom-in" aria-label="Zoom in">+</button>
-          <button type="button" id="zoom-out" aria-label="Zoom out">−</button>
-          <button type="button" id="locate" data-testid="locate" aria-label="Locate">Locate</button>
         </div>
-        <section class="sheet" id="sheet" data-testid="sheet" data-position="COLLAPSED" data-height="132" aria-label="Place content">
-          <button type="button" class="sheet-handle" id="sheet-handle" data-testid="sheet-handle" aria-label="Drag the sheet"><span class="handle-bar"></span></button>
-          <div class="sheet-detents">
-            <button type="button" id="detent-collapsed" data-testid="detent-COLLAPSED">Collapsed</button>
-            <button type="button" id="detent-half" data-testid="detent-HALF">Half</button>
-            <button type="button" id="detent-expanded" data-testid="detent-EXPANDED">Expanded</button>
+        <section class="sheet vx-glass" id="sheet" data-testid="sheet" data-position="COLLAPSED" data-height="84" aria-label="Place content">
+          <div class="sheet-peek">
+            <button type="button" class="sheet-handle" id="sheet-handle" data-testid="sheet-handle" role="slider" aria-label="Sheet position" aria-valuemin="0" aria-valuemax="2" aria-valuenow="0" aria-valuetext="Collapsed"><span class="handle-bar"></span></button>
+            <div class="sheet-title-row">
+              <p id="sheet-title" class="sheet-title">Around the world</p>
+              <span id="sheet-mock" class="mock-label" data-testid="mock-data">MOCK DATA</span>
+            </div>
           </div>
           <div class="sheet-body" id="sheet-body">
             <div id="content" class="context" data-testid="context" data-section="MAP">
               <p id="status" class="status" data-testid="status" hidden></p>
               <section class="view" data-view-section="map" id="view-map">
                 <section id="discovery-feed" class="feed" data-testid="discovery-feed" data-context="GLOBAL" aria-label="Discovery"></section>
-                <section id="search-results" data-testid="search-results" hidden></section>
                 <article id="place-detail" class="place-detail" data-testid="place-detail" hidden></article>
               </section>
               <section class="view" data-view-section="marketplace" id="view-marketplace" data-testid="marketplace" hidden>
@@ -116,11 +124,24 @@
         </div>
       </div>
     </main>
-    <nav class="primary-nav" id="primary-nav" data-testid="primary-nav" aria-label="Primary">
-      <button type="button" data-testid="nav-MAP" data-section="MAP" aria-current="page">MAP</button>
-      <button type="button" data-testid="nav-MARKETPLACE" data-section="MARKETPLACE">MARKETPLACE</button>
-      <button type="button" data-testid="nav-SERVICES" data-section="SERVICES">SERVICES</button>
-      <button type="button" data-testid="nav-YOU" data-section="YOU">YOU</button>
+    <nav class="vx-nav vx-glass" id="primary-nav" data-testid="primary-nav" aria-label="Primary">
+      <span class="vx-nav__indicator" id="nav-indicator" aria-hidden="true"></span>
+      <button type="button" data-testid="nav-MAP" data-section="MAP" aria-current="page">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5l5-2 6 2 5-2v13l-5 2-6-2-5 2v-13z"></path><path d="M9 4.5v13M15 6.5v13"></path></svg>
+        <span>MAP</span>
+      </button>
+      <button type="button" data-testid="nav-MARKETPLACE" data-section="MARKETPLACE">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1"></rect><rect x="13" y="4" width="7" height="7" rx="1"></rect><rect x="4" y="13" width="7" height="7" rx="1"></rect><rect x="13" y="13" width="7" height="7" rx="1"></rect></svg>
+        <span>MARKETPLACE</span>
+      </button>
+      <button type="button" data-testid="nav-SERVICES" data-section="SERVICES">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="2"></circle><circle cx="18" cy="7" r="2"></circle><circle cx="18" cy="17" r="2"></circle><path d="M8 12h8M16.2 8.6l-6.2 2.2M16.2 15.4l-6.2-2.2"></path></svg>
+        <span>SERVICES</span>
+      </button>
+      <button type="button" data-testid="nav-YOU" data-section="YOU">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3"></circle><path d="M5.5 19.5c1.2-3 3.4-4.5 6.5-4.5s5.3 1.5 6.5 4.5"></path></svg>
+        <span>YOU</span>
+      </button>
     </nav>
     <!-- VENDOR -->
     <script src="./vendor/maplibre-gl.js"></script>

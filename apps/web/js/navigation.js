@@ -8,28 +8,65 @@
     return "phone";
   }
 
+  var navX = 0;
+  var navV = 0;
+  var navTarget = 0;
+  var navFrame = 0;
+  var navLast = 0;
+  var shown = "";
+  var reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+  function navStep(now) {
+    var indicator = document.getElementById("nav-indicator");
+    var dt = navLast ? Math.min((now - navLast) / 1000, 1 / 30) : 1 / 60;
+    navLast = now;
+    if (reduced.matches) {
+      navX = navTarget;
+      navV = 0;
+    } else {
+      var accel = (-520 * (navX - navTarget) - 36 * navV);
+      navV += accel * dt;
+      navX += navV * dt;
+    }
+    indicator.style.transform = "translate3d(" + navX + "%,0,0)";
+    if (Math.abs(navX - navTarget) < 0.4 && Math.abs(navV) < 8) {
+      navX = navTarget;
+      navV = 0;
+      indicator.style.transform = "translate3d(" + navX + "%,0,0)";
+      navFrame = 0;
+      return;
+    }
+    navFrame = window.requestAnimationFrame(navStep);
+  }
+
+  function slideTo(index) {
+    navTarget = index * 100;
+    if (reduced.matches) {
+      navX = navTarget;
+      navV = 0;
+      document.getElementById("nav-indicator").style.transform = "translate3d(" + navX + "%,0,0)";
+      return;
+    }
+    if (navFrame) window.cancelAnimationFrame(navFrame);
+    navLast = 0;
+    navFrame = window.requestAnimationFrame(navStep);
+  }
+
   function place(layout) {
     if (layout === currentLayout) return;
     currentLayout = layout;
     var shell = document.getElementById("main");
     var panel = document.getElementById("panel");
-    var stage = document.querySelector(".stage");
     var sheetBody = document.getElementById("sheet-body");
     var content = document.getElementById("content");
-    var search = document.getElementById("top-search");
-    var nav = document.getElementById("primary-nav");
     var sheet = document.getElementById("sheet");
     shell.dataset.layout = layout;
     document.body.dataset.layout = layout;
     if (layout === "desktop") {
-      panel.appendChild(search);
       panel.appendChild(content);
-      panel.appendChild(nav);
       sheet.hidden = true;
     } else {
-      shell.insertBefore(search, stage);
       sheetBody.appendChild(content);
-      shell.appendChild(nav);
       sheet.hidden = false;
     }
     if (VX.map) VX.map.resize();
@@ -49,6 +86,12 @@
     });
     document.body.dataset.view = section;
     document.getElementById("content").dataset.section = section;
+    if (section !== shown) {
+      shown = section;
+      var index = ["MAP", "MARKETPLACE", "SERVICES", "YOU"].indexOf(section);
+      if (index < 0) index = 0;
+      slideTo(index);
+    }
   }
 
   VX.navigation = {
@@ -56,7 +99,10 @@
     start: function () {
       document.querySelectorAll("#primary-nav button").forEach(function (button) {
         button.addEventListener("click", function () {
-          VX.patch({ section: button.dataset.section });
+          var section = button.dataset.section;
+          var patch = { section: section };
+          if (section !== "MAP" && document.body.dataset.layout !== "desktop") patch.sheet = "EXPANDED";
+          VX.patch(patch);
         });
       });
       place(layoutName(window.innerWidth));

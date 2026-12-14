@@ -51,3 +51,7 @@ Foundation, contracts and GEO CORE, design tokens, and the web Home land as four
 ## D13. The web client is plain JavaScript with no build (2026-12-13)
 
 The founder develops on iPhone in Spck Editor and opens `apps/web/index.html` directly. On 2026-12-13 the web client moved from Vite, React, and TypeScript to plain HTML, CSS, and classic scripts so that file runs with no build step. Modules share `window.VisioX`. MapLibre GL JS is vendored as the standard UMD build. The trade-off is that the web page has no TypeScript type checks. GEO CORE, contracts, and design tokens stay typed. Because the page has no local server, it fetches MapLibre demo tiles and the public USGS earthquake feed itself. GEO CORE remains the gateway for other clients.
+
+## D14. Home chrome is neutral glass (2026-12-14)
+
+Founder feedback: the first Home was too blue and put too much on the map. The map screen no longer carries a wordmark card, zoom buttons, or Collapsed/Half/Expanded buttons. Search is a floating glass pill. Layers and Locate are round glass icon buttons. The sheet is drag-only, with the handle also taking arrow keys and Enter. The bottom nav is a floating glass pill; the active item is a lighter grey highlight, not a blue fill. Electric Blue stays on focus rings and small indicators. The development basemap is a near-black neutral: dark water, grey land, thin coastlines. Earthquake marks are amber and sized by magnitude. The page is still plain HTML, CSS, and classic scripts.
