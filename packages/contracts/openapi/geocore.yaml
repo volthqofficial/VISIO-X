@@ -1,0 +1,520 @@
+openapi: 3.1.0
+info:
+  title: VISIO-X GEO CORE
+  version: 1.0.0
+  summary: Local API gateway. Clients call this service only.
+  description: |
+    GEO CORE is the only component that calls a data provider.
+    Search, places, and discovery in v1 come from a mock adapter and set
+    Provenance.is_mock to true. Clients must show a visible MOCK DATA label
+    for those records. The earthquake layer is the USGS public-domain feed.
+    Routing is not implemented.
+jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
+servers:
+  - url: http://127.0.0.1:8787
+    description: Local development
+tags:
+  - name: health
+  - name: search
+  - name: places
+  - name: discovery
+  - name: map
+  - name: layers
+  - name: routes
+paths:
+  /v1/health:
+    get:
+      operationId: getHealth
+      tags: [health]
+      summary: Liveness
+      responses:
+        "200":
+          description: Gateway is up.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Health"
+  /v1/search:
+    get:
+      operationId: searchPlaces
+      tags: [search]
+      summary: Global search
+      description: |
+        Not limited to the current map viewport. Unknown query parameters,
+        including any bbox, are ignored.
+      parameters:
+        - $ref: "#/components/parameters/Query"
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 25
+            default: 10
+      responses:
+        "200":
+          description: Intent plus typed results.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SearchResult"
+        "400":
+          description: The query is missing or limit is not usable.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /v1/places/{id}:
+    get:
+      operationId: getPlace
+      tags: [places]
+      summary: One place by canonical id
+      parameters:
+        - $ref: "#/components/parameters/PlaceId"
+      responses:
+        "200":
+          description: The place.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Place"
+        "404":
+          description: No place uses that id.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /v1/discovery:
+    get:
+      operationId: getDiscovery
+      tags: [discovery]
+      summary: Discovery cards for a context
+      parameters:
+        - name: context
+          in: query
+          required: true
+          schema:
+            $ref: "#/components/schemas/DiscoveryContext"
+        - name: lat
+          in: query
+          required: false
+          schema:
+            type: number
+        - name: lon
+          in: query
+          required: false
+          schema:
+            type: number
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: place_id
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Cards for the requested context.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DiscoveryResponse"
+        "400":
+          description: Context is missing, unknown, or incomplete.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: SELECTED_LOCATION referred to an unknown place.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /v1/map/style:
+    get:
+      operationId: getMapStyle
+      tags: [map]
+      summary: MapLibre style for the development basemap
+      parameters:
+        - name: color_scheme
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [light, dark]
+            default: dark
+      responses:
+        "200":
+          description: A MapLibre Style document (version 8).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MapStyle"
+        "400":
+          description: color_scheme is not light or dark.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /v1/layers:
+    get:
+      operationId: listLayers
+      tags: [layers]
+      summary: Layer catalogue
+      responses:
+        "200":
+          description: Basemap and overlay catalogue.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LayerCollection"
+  /v1/layers/{id}/data:
+    get:
+      operationId: getLayerData
+      tags: [layers]
+      summary: GeoJSON payload for a GEO CORE layer
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Feature collection with GEO CORE provenance.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LayerData"
+        "404":
+          description: The layer does not exist or has no data payload.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "502":
+          description: The upstream feed failed. No features were invented.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /v1/routes:
+    get:
+      operationId: getRoutes
+      tags: [routes]
+      summary: Routing stub
+      description: Valhalla is the planned engine and is not provisioned.
+      parameters:
+        - name: from
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: to
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "501":
+          description: Routing is not implemented.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+components:
+  parameters:
+    Query:
+      name: q
+      in: query
+      required: true
+      schema:
+        type: string
+        minLength: 1
+    PlaceId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+  schemas:
+    Provenance:
+      type: object
+      additionalProperties: false
+      required:
+        - provider
+        - licence
+        - attribution
+        - retrieved_at
+        - freshness
+        - coverage
+        - is_mock
+      properties:
+        provider:
+          type: string
+        licence:
+          type: string
+        attribution:
+          type: string
+        retrieved_at:
+          type: string
+          format: date-time
+        freshness:
+          type: string
+        coverage:
+          type: string
+        is_mock:
+          type: boolean
+    GeoPoint:
+      type: object
+      additionalProperties: false
+      required: [lat, lon]
+      properties:
+        lat:
+          type: number
+          minimum: -90
+          maximum: 90
+        lon:
+          type: number
+          minimum: -180
+          maximum: 180
+    Place:
+      type: object
+      additionalProperties: false
+      required: [id, name, category, location, provenance]
+      properties:
+        id:
+          type: string
+          description: Canonical id, vx:place:{source}:{key}.
+        name:
+          type: string
+        category:
+          type: string
+        location:
+          $ref: "#/components/schemas/GeoPoint"
+        address:
+          type: string
+        summary:
+          type: string
+        provenance:
+          $ref: "#/components/schemas/Provenance"
+    SearchHit:
+      type: object
+      additionalProperties: false
+      required: [result_type, id, title, provenance]
+      properties:
+        result_type:
+          type: string
+          enum: [place, category, address, coordinate]
+        id:
+          type: string
+        title:
+          type: string
+        subtitle:
+          type: string
+        location:
+          $ref: "#/components/schemas/GeoPoint"
+        place:
+          $ref: "#/components/schemas/Place"
+        provenance:
+          $ref: "#/components/schemas/Provenance"
+    SearchResult:
+      type: object
+      additionalProperties: false
+      description: Global search response. intent describes the query; results are typed hits.
+      required: [intent, query, results, provenance]
+      properties:
+        intent:
+          type: string
+          enum: [place, category, address, coordinate, unknown]
+        query:
+          type: string
+        results:
+          type: array
+          items:
+            $ref: "#/components/schemas/SearchHit"
+        provenance:
+          $ref: "#/components/schemas/Provenance"
+    DiscoveryContext:
+      type: string
+      enum: [LOCAL, GLOBAL, SEARCH, SELECTED_LOCATION]
+    DiscoveryCard:
+      type: object
+      additionalProperties: false
+      required: [id, title, summary, context, provenance]
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        summary:
+          type: string
+        context:
+          $ref: "#/components/schemas/DiscoveryContext"
+        place_id:
+          type: string
+        location:
+          $ref: "#/components/schemas/GeoPoint"
+        provenance:
+          $ref: "#/components/schemas/Provenance"
+    DiscoveryResponse:
+      type: object
+      additionalProperties: false
+      required: [context, cards, provenance]
+      properties:
+        context:
+          $ref: "#/components/schemas/DiscoveryContext"
+        cards:
+          type: array
+          items:
+            $ref: "#/components/schemas/DiscoveryCard"
+        provenance:
+          $ref: "#/components/schemas/Provenance"
+    Layer:
+      type: object
+      additionalProperties: false
+      required: [id, title, kind, visible_by_default, attribution, provenance]
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        kind:
+          type: string
+          enum: [basemap, overlay, geojson]
+        visible_by_default:
+          type: boolean
+        attribution:
+          type: string
+        data_path:
+          type: string
+        provenance:
+          $ref: "#/components/schemas/Provenance"
+    LayerCollection:
+      type: object
+      additionalProperties: false
+      required: [layers, provenance]
+      properties:
+        layers:
+          type: array
+          items:
+            $ref: "#/components/schemas/Layer"
+        provenance:
+          $ref: "#/components/schemas/Provenance"
+    LayerData:
+      type: object
+      additionalProperties: true
+      required: [type, features, provenance]
+      properties:
+        type:
+          const: FeatureCollection
+        features:
+          type: array
+          items:
+            type: object
+        provenance:
+          $ref: "#/components/schemas/Provenance"
+    MapStyle:
+      type: object
+      additionalProperties: true
+      description: MapLibre Style Spec document plus VISIO-X metadata.
+      required: [version, sources, layers, metadata]
+      properties:
+        version:
+          const: 8
+        name:
+          type: string
+        glyphs:
+          type: string
+        sources:
+          type: object
+        layers:
+          type: array
+          items:
+            type: object
+        metadata:
+          type: object
+          additionalProperties: true
+          required: [visiox]
+          properties:
+            visiox:
+              type: object
+              additionalProperties: false
+              required: [provenance, production_basemap, development_only]
+              properties:
+                provenance:
+                  $ref: "#/components/schemas/Provenance"
+                production_basemap:
+                  type: string
+                development_only:
+                  type: boolean
+    Route:
+      type: object
+      additionalProperties: false
+      description: |
+        Success body reserved for GET /v1/routes once Valhalla is self-hosted.
+        v1 does not return this schema. The route responds with 501 and Error.
+      required: [id, status, provenance]
+      properties:
+        id:
+          type: string
+        status:
+          type: string
+          enum: [not_implemented, ok]
+        summary:
+          type: string
+        provenance:
+          $ref: "#/components/schemas/Provenance"
+    User:
+      type: object
+      additionalProperties: false
+      description: Account record. Not served by a v1 endpoint.
+      required: [id, provenance]
+      properties:
+        id:
+          type: string
+        display_name:
+          type: string
+        provenance:
+          $ref: "#/components/schemas/Provenance"
+    Entitlement:
+      type: object
+      additionalProperties: false
+      description: Feature grant for a user. Not served by a v1 endpoint.
+      required: [id, user_id, feature, granted, provenance]
+      properties:
+        id:
+          type: string
+        user_id:
+          type: string
+        feature:
+          type: string
+        granted:
+          type: boolean
+        provenance:
+          $ref: "#/components/schemas/Provenance"
+    Error:
+      type: object
+      additionalProperties: false
+      required: [status, error, message]
+      properties:
+        status:
+          type: integer
+        error:
+          type: string
+        message:
+          type: string
+    Health:
+      type: object
+      additionalProperties: false
+      required: [status, service]
+      properties:
+        status:
+          const: ok
+        service:
+          const: geocore

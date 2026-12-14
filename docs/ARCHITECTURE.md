@@ -51,7 +51,7 @@ pnpm workspaces wire the TypeScript packages together. Platform apps that are st
 
 ## GEO CORE
 
-`services/geocore` is the only process allowed to call a data provider. v1 endpoints (see `packages/contracts`):
+`services/geocore` is the only process allowed to call a data provider. The v1 endpoints below are implemented. Search, places, and discovery use the mock `PlaceProvider`. The earthquake layer is fetched live from USGS. `GET /v1/routes` returns 501. Spec: `packages/contracts`.
 
 | Method | Path | Role |
 | --- | --- | --- |
