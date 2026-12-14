@@ -1,0 +1,151 @@
+/* Generated from packages/design-tokens/src/tokens.ts. Do not edit by hand. */
+
+:root {
+  --vx-color-obsidian: #090D12;
+  --vx-color-graphite: #141B24;
+  --vx-color-slate: #202B38;
+  --vx-color-cloud: #F4F6F8;
+  --vx-color-electric-blue: #39A9FF;
+  --vx-color-accent-light: #0A6FD1;
+  --vx-font-sans: ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+  --vx-type-caption-size: 0.75rem;
+  --vx-type-body-sm-size: 0.875rem;
+  --vx-type-body-size: 1rem;
+  --vx-type-title-size: 1.25rem;
+  --vx-type-headline-size: 1.5rem;
+  --vx-type-display-size: 2rem;
+  --vx-type-wordmark-size: 1.75rem;
+  --vx-type-wordmark-tracking: 0.08em;
+  --vx-type-slogan-size: 0.75rem;
+  --vx-type-slogan-tracking: 0.22em;
+  --vx-space-1: 4px;
+  --vx-space-2: 8px;
+  --vx-space-3: 12px;
+  --vx-space-4: 16px;
+  --vx-space-5: 20px;
+  --vx-space-6: 24px;
+  --vx-space-8: 32px;
+  --vx-space-10: 40px;
+  --vx-space-12: 48px;
+  --vx-radius-sm: 4px;
+  --vx-radius-md: 8px;
+  --vx-radius-lg: 12px;
+  --vx-radius-xl: 16px;
+  --vx-radius-sheet: 20px;
+  --vx-radius-pill: 999px;
+  --vx-glass-blur: 24px;
+  --vx-motion-sheet-stiffness: 420;
+  --vx-motion-sheet-damping: 34;
+  --vx-motion-camera-stiffness: 170;
+  --vx-motion-camera-damping: 26;
+  --vx-motion-press-stiffness: 680;
+  --vx-motion-press-damping: 48;
+  --vx-motion-frame-ms: 16.7;
+  --vx-motion-frame-high-ms: 8.3;
+  --vx-motion-duration-scale: 1;
+  --vx-wordmark: "VISIO-X";
+  --vx-wordmark-label: "Wordmark placeholder";
+  --vx-slogan: "UNDERSTAND THE WORLD";
+  --vx-color-surface: #F4F6F8;
+  --vx-color-surface-raised: #F4F6F8;
+  --vx-color-text: #090D12;
+  --vx-color-text-muted: #3A4654;
+  --vx-color-accent: #0A6FD1;
+  --vx-color-on-accent: #F4F6F8;
+  --vx-glass-bg: rgba(244, 246, 248, 0.72);
+  --vx-glass-fallback: #F4F6F8;
+  --vx-contrast-guard: #F4F6F8;
+  --vx-color-border: #D5DDE4;
+  --vx-map-water: #D7E4EA;
+  --vx-map-land: #E6E1D4;
+  --vx-map-coastline: #4E646E;
+  --vx-map-earthquake-minor: #A15C00;
+  --vx-map-earthquake-moderate: #B84312;
+  --vx-map-earthquake-major: #A32020;
+  --vx-map-user-location: #0E7A45;
+  --vx-map-selected: #8A5A00;
+  --vx-map-route: #6A3E9E;
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+:root {
+  --vx-color-surface: #090D12;
+  --vx-color-surface-raised: #141B24;
+  --vx-color-text: #F4F6F8;
+  --vx-color-text-muted: #A8B6C4;
+  --vx-color-accent: #39A9FF;
+  --vx-color-on-accent: #090D12;
+  --vx-glass-bg: rgba(20, 27, 36, 0.72);
+  --vx-glass-fallback: #141B24;
+  --vx-contrast-guard: #141B24;
+  --vx-color-border: #314052;
+  --vx-map-water: #0E1A22;
+  --vx-map-land: #243028;
+  --vx-map-coastline: #8AA399;
+  --vx-map-earthquake-minor: #E0A045;
+  --vx-map-earthquake-moderate: #D4652F;
+  --vx-map-earthquake-major: #E15B5B;
+  --vx-map-user-location: #3DDC97;
+  --vx-map-selected: #E6C35C;
+  --vx-map-route: #C4A6E8;
+}
+}
+
+:root[data-theme="light"] {
+  --vx-color-surface: #F4F6F8;
+  --vx-color-surface-raised: #F4F6F8;
+  --vx-color-text: #090D12;
+  --vx-color-text-muted: #3A4654;
+  --vx-color-accent: #0A6FD1;
+  --vx-color-on-accent: #F4F6F8;
+  --vx-glass-bg: rgba(244, 246, 248, 0.72);
+  --vx-glass-fallback: #F4F6F8;
+  --vx-contrast-guard: #F4F6F8;
+  --vx-color-border: #D5DDE4;
+  --vx-map-water: #D7E4EA;
+  --vx-map-land: #E6E1D4;
+  --vx-map-coastline: #4E646E;
+  --vx-map-earthquake-minor: #A15C00;
+  --vx-map-earthquake-moderate: #B84312;
+  --vx-map-earthquake-major: #A32020;
+  --vx-map-user-location: #0E7A45;
+  --vx-map-selected: #8A5A00;
+  --vx-map-route: #6A3E9E;
+}
+
+:root[data-theme="dark"] {
+  --vx-color-surface: #090D12;
+  --vx-color-surface-raised: #141B24;
+  --vx-color-text: #F4F6F8;
+  --vx-color-text-muted: #A8B6C4;
+  --vx-color-accent: #39A9FF;
+  --vx-color-on-accent: #090D12;
+  --vx-glass-bg: rgba(20, 27, 36, 0.72);
+  --vx-glass-fallback: #141B24;
+  --vx-contrast-guard: #141B24;
+  --vx-color-border: #314052;
+  --vx-map-water: #0E1A22;
+  --vx-map-land: #243028;
+  --vx-map-coastline: #8AA399;
+  --vx-map-earthquake-minor: #E0A045;
+  --vx-map-earthquake-moderate: #D4652F;
+  --vx-map-earthquake-major: #E15B5B;
+  --vx-map-user-location: #3DDC97;
+  --vx-map-selected: #E6C35C;
+  --vx-map-route: #C4A6E8;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+:root {
+  --vx-glass-bg: var(--vx-glass-fallback);
+  --vx-glass-blur: 0px;
+}
+}
+
+@media (prefers-reduced-motion: reduce) {
+:root {
+  --vx-motion-duration-scale: 0;
+}
+}
+
