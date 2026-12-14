@@ -1,0 +1,7 @@
+MapLibre GL JS 5.24.1
+License: BSD 3-Clause. See LICENSE.txt in this folder.
+Source: https://github.com/maplibre/maplibre-gl-js
+This is the standard UMD build (dist/maplibre-gl.js), not the CSP build.
+The Home uses it from a classic script tag so the page runs without a bundler.
+Basemap tiles: https://demotiles.maplibre.org (Natural Earth, development only).
+Earthquake feed: https://earthquake.usgs.gov (U.S. public domain).

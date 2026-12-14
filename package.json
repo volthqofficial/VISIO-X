@@ -9,20 +9,21 @@
     "node": ">=22"
   },
   "scripts": {
-    "dev": "pnpm --parallel --filter @visiox/geocore --filter @visiox/web dev",
+    "dev": "pnpm --filter @visiox/geocore dev",
     "lint": "eslint .",
     "typecheck": "pnpm -r --if-present typecheck",
     "test": "pnpm -r --if-present test",
+    "test:e2e": "playwright test",
     "build": "pnpm -r --if-present build"
   },
   "pnpm": {
     "onlyBuiltDependencies": ["esbuild"]
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.11.0",
     "@eslint/js": "^9.39.1",
+    "@playwright/test": "^1.57.0",
     "eslint": "^9.39.1",
-    "eslint-plugin-react": "^7.37.5",
-    "eslint-plugin-react-hooks": "^7.0.1",
     "globals": "^16.5.0",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.48.0"
