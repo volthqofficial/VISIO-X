@@ -42,7 +42,7 @@ No paid SaaS, no cloud deploy, no store listing. CI is GitHub Actions on the rep
 
 ## D11. Design direction is ADAPTIVE and INTELLIGENT HYBRID
 
-Approved product direction: progressive disclosure (ADAPTIVE) and cartography that keeps UI chrome separate from map semantics (INTELLIGENT HYBRID). Brand blue is UI chrome only. Map features use their own semantic colours. Light and dark follow the system. Electric Blue `#39A9FF` is the dark-mode accent. On Cloud `#F4F6F8` it fails contrast, so light mode uses `#0A6FD1`. Tokens live in `packages/design-tokens`. There is no logo; the wordmark is a text placeholder labeled as a placeholder. Slogan: UNDERSTAND THE WORLD.
+Approved product direction: progressive disclosure (ADAPTIVE) and cartography that keeps UI chrome separate from map semantics (INTELLIGENT HYBRID). Brand blue is UI chrome only. Map features use their own semantic colours. Light and dark follow the system. Electric Blue `#39A9FF` is the dark-mode accent. On Cloud `#F4F6F8` it fails contrast, so light mode uses `#0A6FD1`. Tokens live in `packages/design-tokens` and are exported as TypeScript values and CSS variables. Text sits on an opaque contrast guard over the map; `prefers-reduced-transparency` replaces the blur with that solid. Motion is a spring per interaction (sheet detent, camera fly-to, press), interruptible, aimed at 60fps and 120Hz, with `prefers-reduced-motion` snapping to the target. There is no logo; the wordmark is a text placeholder labeled as a placeholder. Slogan: UNDERSTAND THE WORLD.
 
 ## D12. Delivery is stacked and unmerged
 
