@@ -42,7 +42,41 @@ body[data-layout="tablet"] .sheet {
   width: min(560px, calc(100% - 32px));
   transform: translateX(-50%);
 }
+body[data-layout="tablet"] .sheet.vx-pop.is-in { transform: translateX(-50%) translateY(0) scale(1); }
+body[data-layout="tablet"] .sheet.vx-pop:not(.is-in),
+body[data-layout="tablet"] .sheet.vx-pop.is-leaving {
+  transform: translateX(-50%) translateY(8px) scale(0.97);
+}
+
+body[data-layout="desktop"] .section-host {
+  position: static;
+  z-index: auto;
+  display: block;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  opacity: 1;
+  pointer-events: auto;
+  transform: none;
+}
+body[data-layout="desktop"] .section-host[hidden] { display: none !important; }
+body[data-layout="desktop"] .section-host .view { padding: 8px 4px 16px; }
+body[data-layout="desktop"][data-section-open="1"] #content { display: none; }
 
 @media (prefers-reduced-motion: reduce) {
   .sheet { transition: none; }
+  body[data-layout="tablet"] .sheet.vx-pop,
+  body[data-layout="tablet"] .sheet.vx-pop.is-in,
+  body[data-layout="tablet"] .sheet.vx-pop.is-leaving {
+    transform: translateX(-50%);
+    transition: opacity 80ms linear;
+  }
 }

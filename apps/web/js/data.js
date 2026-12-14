@@ -42,8 +42,96 @@
     return tokens.every(function (token) { return haystack.indexOf(token) !== -1; });
   }
 
+  var GRADIENTS = [
+    "linear-gradient(160deg, #3a414a 0%, #1a1e24 100%)",
+    "linear-gradient(160deg, #4a453c 0%, #221e1a 100%)",
+    "linear-gradient(160deg, #2c3838 0%, #15191c 100%)",
+    "linear-gradient(160deg, #3c3a44 0%, #1c1b22 100%)",
+    "linear-gradient(160deg, #45423a 0%, #201e1a 100%)",
+  ];
+
+  function mockCard(name, category, price, rating, open, gradient, date) {
+    return {
+      name: name,
+      category: category,
+      price: price,
+      rating: rating,
+      open: open,
+      gradient: gradient,
+      date: date || null,
+      provenance: {
+        provider: "visiox-mock",
+        licence: "Development catalog. Not a third-party dataset.",
+        attribution: "VISIO-X mock catalog",
+        retrieved_at: "2026-12-14T00:00:00.000Z",
+        freshness: "static",
+        coverage: "development",
+        is_mock: true,
+      },
+    };
+  }
+
+  var EXPLORE = [
+    {
+      id: "trending",
+      title: "Trending",
+      note: "",
+      is_mock: true,
+      cards: [
+        mockCard("Sample Cafe", "Cafe", "$", "4.6", true, GRADIENTS[0]),
+        mockCard("Sample Bakery", "Bakery", "$", "4.4", false, GRADIENTS[1]),
+        mockCard("Sample Noodle Bar", "Restaurant", "$$", "4.7", true, GRADIENTS[2]),
+      ],
+    },
+    {
+      id: "sights",
+      title: "Signature sights",
+      note: "",
+      is_mock: true,
+      cards: [
+        mockCard("Sample Tower", "Landmark", "$$", "4.8", true, GRADIENTS[3]),
+        mockCard("Sample Gardens", "Park", "Free", "4.5", true, GRADIENTS[4]),
+        mockCard("Sample Museum", "Museum", "$$", "4.6", false, GRADIENTS[0]),
+      ],
+    },
+    {
+      id: "stay",
+      title: "Where to stay",
+      note: "Sample prices. No live rates are connected.",
+      is_mock: true,
+      cards: [
+        mockCard("Sample Inn", "Hotel", "$120", "4.3", true, GRADIENTS[1]),
+        mockCard("Sample Lodge", "Hotel", "$180", "4.5", true, GRADIENTS[2]),
+        mockCard("Sample Rooms", "Guesthouse", "$90", "4.1", true, GRADIENTS[3]),
+      ],
+    },
+    {
+      id: "calendar",
+      title: "Mark your calendars",
+      note: "",
+      is_mock: true,
+      cards: [
+        mockCard("Sample Night Market", "Event", "Free", "4.6", true, GRADIENTS[4], { day: "18", month: "DEC" }),
+        mockCard("Sample Concert", "Event", "$$", "4.4", true, GRADIENTS[0], { day: "24", month: "DEC" }),
+        mockCard("Sample Fair", "Event", "$", "4.2", false, GRADIENTS[1], { day: "02", month: "JAN" }),
+      ],
+    },
+    {
+      id: "guides",
+      title: "Guides",
+      note: "",
+      is_mock: true,
+      cards: [
+        mockCard("Sample Walking Guide", "Guide", "Free", "4.7", true, GRADIENTS[2]),
+        mockCard("Sample Food Guide", "Guide", "Free", "4.5", true, GRADIENTS[3]),
+        mockCard("Sample Neighborhood Guide", "Guide", "Free", "4.3", true, GRADIENTS[4]),
+      ],
+    },
+  ];
+
   VX.data = {
     catalog: PLACES,
+    explore: function () { return EXPLORE; },
     search: function (query) {
       if (typeof navigator !== "undefined" && navigator.onLine === false) {
         return Promise.reject(offline());

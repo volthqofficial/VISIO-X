@@ -46,16 +46,94 @@
     return button;
   }
 
-  function card(item) {
+  var exploreBuilt = false;
+
+  function say(text) {
+    var live = document.getElementById("shell-announcer");
+    if (live) live.textContent = text;
+  }
+
+  function exploreCard(item) {
     var button = document.createElement("button");
     button.type = "button";
-    var title = document.createElement("strong");
-    title.textContent = item.title;
-    button.appendChild(title);
-    button.appendChild(document.createTextNode(item.category + " · " + item.country_name));
-    button.appendChild(mockLabel());
-    button.addEventListener("click", function () { VX.selectPlace(item.id); });
+    button.className = "explore-card";
+    var media = document.createElement("span");
+    media.className = "explore-card__media";
+    media.setAttribute("aria-hidden", "true");
+    media.style.background = item.gradient;
+    if (item.date) {
+      var badge = document.createElement("span");
+      badge.className = "explore-card__date";
+      var day = document.createElement("strong");
+      day.textContent = item.date.day;
+      var month = document.createElement("span");
+      month.textContent = item.date.month;
+      badge.appendChild(day);
+      badge.appendChild(month);
+      media.appendChild(badge);
+    } else {
+      var mark = document.createElement("span");
+      mark.className = "explore-card__mark";
+      mark.textContent = item.name.slice(0, 1);
+      media.appendChild(mark);
+    }
+    button.appendChild(media);
+    var name = document.createElement("span");
+    name.className = "explore-card__name";
+    name.textContent = item.name;
+    button.appendChild(name);
+    var rating = document.createElement("span");
+    rating.className = "explore-card__line";
+    rating.textContent = item.rating + " rating";
+    button.appendChild(rating);
+    var meta = document.createElement("span");
+    meta.className = "explore-card__line";
+    meta.textContent = item.category + " · " + item.price;
+    button.appendChild(meta);
+    var hours = document.createElement("span");
+    hours.className = "explore-card__line";
+    hours.textContent = item.open ? "Open" : "Closed";
+    button.appendChild(hours);
+    button.addEventListener("click", function () {
+      say(item.name + " is sample mock data. No listing is connected.");
+    });
     return button;
+  }
+
+  function buildExplore(feed) {
+    feed.innerHTML = "";
+    (VX.data.explore ? VX.data.explore() : []).forEach(function (section) {
+      var block = document.createElement("section");
+      block.className = "explore-section";
+      block.dataset.explore = section.id;
+      var head = document.createElement("div");
+      head.className = "explore-section__head";
+      var heading = document.createElement("h2");
+      heading.textContent = section.title;
+      head.appendChild(heading);
+      head.appendChild(mockLabel());
+      block.appendChild(head);
+      if (section.note) {
+        var note = document.createElement("p");
+        note.className = "explore-note";
+        note.textContent = section.note;
+        block.appendChild(note);
+      }
+      var row = document.createElement("div");
+      row.className = "explore-row";
+      section.cards.forEach(function (item) { row.appendChild(exploreCard(item)); });
+      block.appendChild(row);
+      var all = document.createElement("button");
+      all.type = "button";
+      all.className = "see-all";
+      all.textContent = "See all";
+      all.addEventListener("click", function () {
+        say(section.title + ". See all is not connected.");
+      });
+      block.appendChild(all);
+      feed.appendChild(block);
+    });
+    exploreBuilt = true;
   }
 
   function setOpen(open) {
@@ -82,23 +160,7 @@
       else title.textContent = "Around the world";
     }
 
-    if (!selected) {
-      feed.innerHTML = "";
-      var head = document.createElement("div");
-      head.className = "feed-head";
-      var heading = document.createElement("h2");
-      heading.textContent = state.discovery === "LOCAL" ? "Nearby" : "Around the world";
-      head.appendChild(heading);
-      head.appendChild(mockLabel());
-      feed.appendChild(head);
-      var items = document.createElement("ul");
-      (state.feed || []).forEach(function (item) {
-        var li = document.createElement("li");
-        li.appendChild(card(item));
-        items.appendChild(li);
-      });
-      feed.appendChild(items);
-    }
+    if (!selected && !exploreBuilt) buildExplore(feed);
 
     list.innerHTML = "";
     if (state.query && state.query.trim().length >= 1 && state.discovery !== "GLOBAL" && state.discovery !== "LOCAL") {

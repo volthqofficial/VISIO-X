@@ -6,13 +6,28 @@
   bottom: calc(8px + env(safe-area-inset-bottom, 0px));
   display: flex;
   flex-direction: column;
-  border-radius: 28px;
+  border-radius: 32px;
   overflow: hidden;
   touch-action: none;
 }
 
-.sheet.vx-glass { background: rgba(18, 20, 24, 0.82); }
-:root[data-theme="light"] .sheet.vx-glass { background: rgba(255, 255, 255, 0.86); }
+.sheet.vx-glass {
+  background: rgba(14, 16, 20, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+:root[data-theme="light"] .sheet.vx-glass {
+  background: rgba(255, 255, 255, 0.78);
+  border-color: rgba(255, 255, 255, 0.72);
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+.sheet[data-position="EXPANDED"] { z-index: 7; }
+.sheet[data-position="HALF"],
+.sheet[data-position="EXPANDED"] { touch-action: pan-y; }
 
 .sheet[hidden] { display: none; }
 
@@ -56,6 +71,34 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.sheet-chip {
+  display: none;
+  flex: 0 0 auto;
+  max-width: 46%;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: rgba(20, 22, 26, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: var(--fg);
+  font-size: 11px;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+:root[data-theme="light"] .sheet-chip {
+  background: rgba(255, 255, 255, 0.92);
+  border-color: rgba(0, 0, 0, 0.08);
+}
+.sheet[data-position="EXPANDED"] .sheet-chip { display: inline-flex; }
+.sheet[data-position="EXPANDED"] #sheet-mock { display: none; }
+.sheet[data-position="EXPANDED"] .sheet-peek {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: rgba(14, 16, 20, 0.92);
+}
+:root[data-theme="light"] .sheet[data-position="EXPANDED"] .sheet-peek {
+  background: rgba(255, 255, 255, 0.94);
+}
 
 .sheet[data-position="COLLAPSED"] .sheet-body {
   display: none;
@@ -66,5 +109,7 @@
   padding: 0 16px 16px;
   min-height: 0;
   flex: 1;
-  touch-action: pan-y;
+  touch-action: pan-x pan-y;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
 }

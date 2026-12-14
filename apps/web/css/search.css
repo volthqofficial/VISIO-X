@@ -352,3 +352,53 @@
   :root[data-theme="light"] .vx-search,
   :root[data-theme="light"] .vx-suggestions { background: #f4f6f8; }
 }
+
+.vx-search-wrap,
+.map-controls {
+  transition:
+    opacity 0.34s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.34s cubic-bezier(0.16, 1, 0.3, 1),
+    visibility 0s linear 0s;
+}
+body[data-section-open="1"] .vx-search-wrap,
+body[data-section-open="1"] .map-controls {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity 0.34s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.34s cubic-bezier(0.16, 1, 0.3, 1),
+    visibility 0s linear 0.34s;
+}
+body[data-section-open="1"] .vx-search-wrap {
+  transform: translateX(-50%) translateY(-8px) scale(0.97);
+}
+body[data-section-open="1"] .map-controls,
+body[data-sheet="EXPANDED"] .map-controls {
+  transform: translate3d(0, -8px, 0) scale(0.97);
+}
+body[data-sheet="EXPANDED"]:not([data-section-open="1"]) .vx-search-wrap,
+body[data-sheet="EXPANDED"]:not([data-section-open="1"]) .map-controls {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity 0.34s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.34s cubic-bezier(0.16, 1, 0.3, 1),
+    visibility 0s linear 0.34s;
+}
+body[data-sheet="EXPANDED"]:not([data-section-open="1"]) .vx-search-wrap {
+  transform: translateX(-50%) translateY(-8px) scale(0.97);
+}
+@media (prefers-reduced-motion: reduce) {
+  .vx-search-wrap,
+  .map-controls,
+  body[data-section-open="1"] .vx-search-wrap,
+  body[data-section-open="1"] .map-controls {
+    transition: opacity 80ms linear, visibility 0s linear 80ms;
+  }
+  body[data-section-open="1"] .vx-search-wrap,
+  body[data-sheet="EXPANDED"] .vx-search-wrap { transform: translateX(-50%); }
+  body[data-section-open="1"] .map-controls,
+  body[data-sheet="EXPANDED"] .map-controls { transform: none; }
+}
