@@ -22,7 +22,7 @@
     if (!sheet) return PEEK;
     var peek = sheet.querySelector(".sheet-peek");
     var nav = document.getElementById("primary-nav");
-    var next = (peek ? peek.offsetHeight : 56) + (nav ? nav.offsetHeight : 0);
+    var next = (peek ? peek.offsetHeight : 56) + (nav && sheet.contains(nav) ? nav.offsetHeight : 0);
     PEEK = Math.max(108, next);
     sheet.dataset.collapsed = String(PEEK);
     return PEEK;
@@ -111,7 +111,6 @@
     window.removeEventListener("mousemove", onMove);
     window.removeEventListener("pointerup", onUp);
     window.removeEventListener("mouseup", onUp);
-    motion.velocity = Math.max(-2400, Math.min(2400, dragVelocity * 1000));
     springTo(nearest(height).position);
   }
   function onDown(event) {
@@ -181,8 +180,7 @@
       handle.addEventListener("pointerdown", onDown);
       handle.addEventListener("mousedown", onDown);
       handle.addEventListener("keydown", onKey);
-      var reset = document.getElementById("reset-sheet");
-      if (reset) reset.addEventListener("click", function () { springTo("COLLAPSED"); });
+      document.getElementById("reset-sheet").addEventListener("click", function () { springTo("COLLAPSED"); });
       setAria("COLLAPSED");
     },
     sync: function (position) {

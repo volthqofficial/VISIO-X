@@ -1,4 +1,5 @@
 (function (VX) {
+  var SECTIONS = ["map", "marketplace", "services", "you"];
   var currentLayout = "";
 
   function layoutName(width) {
@@ -60,7 +61,6 @@
     var content = document.getElementById("content");
     var sheet = document.getElementById("sheet");
     var nav = document.getElementById("primary-nav");
-    var stage = document.querySelector(".stage");
     shell.dataset.layout = layout;
     document.body.dataset.layout = layout;
     if (layout === "desktop") {
@@ -69,7 +69,7 @@
       sheet.hidden = true;
     } else {
       sheetBody.appendChild(content);
-      stage.appendChild(nav);
+      sheet.appendChild(nav);
       sheet.hidden = false;
     }
     if (VX.sheet) VX.sheet.remeasure();
@@ -78,13 +78,10 @@
 
   function show(section) {
     var active = String(section || "MAP").toLowerCase();
-    document.querySelectorAll("[data-view-section]").forEach(function (node) {
-      if (node.classList.contains("vx-screen")) {
-        if (node.getAttribute("data-view-section") === active) VX.pop.show(node);
-        else VX.pop.hide(node);
-        return;
-      }
-      node.hidden = node.getAttribute("data-view-section") !== active;
+    SECTIONS.forEach(function (name) {
+      var node = document.querySelector('[data-view-section="' + name + '"]');
+      if (!node) return;
+      node.hidden = name !== active;
     });
     document.querySelectorAll("#primary-nav button").forEach(function (button) {
       var current = button.dataset.section === section;
@@ -106,11 +103,11 @@
     start: function () {
       document.querySelectorAll("#primary-nav button").forEach(function (button) {
         button.addEventListener("click", function () {
-          VX.patch({ section: button.dataset.section });
+          var section = button.dataset.section;
+          var patch = { section: section };
+          if (section !== "MAP" && document.body.dataset.layout !== "desktop") patch.sheet = "EXPANDED";
+          VX.patch(patch);
         });
-      });
-      document.querySelectorAll("[data-close-screen]").forEach(function (button) {
-        button.addEventListener("click", function () { VX.patch({ section: "MAP" }); });
       });
       place(layoutName(window.innerWidth));
       window.addEventListener("resize", function () {
