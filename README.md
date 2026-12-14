@@ -2,7 +2,7 @@
 
 Map-first client by VIREO-X. Development stage, local only, no paid services.
 
-GEO CORE (`services/geocore`) is the only process that talks to data providers. Clients call GEO CORE. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/DECISIONS.md](docs/DECISIONS.md).
+GEO CORE (`services/geocore`) is the server gateway for providers. The web page in `apps/web` is plain HTML, CSS, and JavaScript with no build step: open `apps/web/index.html` in Spck or any browser. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/DECISIONS.md](docs/DECISIONS.md).
 
 ## Run locally
 
@@ -13,10 +13,11 @@ pnpm install
 pnpm dev
 ```
 
-- Web: http://127.0.0.1:5173
+Open `apps/web/index.html` directly. There is no web build and no web dev server.
+
 - GEO CORE: http://127.0.0.1:8787
 
-`pnpm dev` starts both. Health check: `curl -s http://127.0.0.1:8787/v1/health`
+`pnpm dev` starts GEO CORE. Health check: `curl -s http://127.0.0.1:8787/v1/health`
 
 Copy `.env.example` to `.env` only if you need to override a variable. The example file lists names and has no values. Leave overrides empty to use the defaults in code. Never commit `.env`.
 
@@ -26,19 +27,18 @@ Copy `.env.example` to `.env` only if you need to override a variable. The examp
 pnpm lint
 pnpm typecheck
 pnpm test
-pnpm --filter @visiox/web test:e2e
-pnpm --filter web build:preview
+pnpm test:e2e
 ```
 
-CI runs those plus gitleaks, and fails if `apps/web/preview/index.html` is stale.
+CI runs those plus gitleaks. End-to-end tests open `apps/web/index.html` as a `file://` page in Chromium and WebKit.
 
-`apps/web/preview/index.html` is a single file you can open in Spck or any browser without Vite and without GEO CORE. Search and discovery in that file are the labeled mock catalog. The basemap is MapLibre demo tiles. The earthquake toggle reads the USGS public feed. See `apps/web/preview/README.md`.
+Search and discovery in that page are the labeled mock catalog. The basemap is MapLibre demo tiles. The earthquake toggle reads the USGS public feed. MapLibre GL JS is vendored under `apps/web/vendor`.
 
 ## Layout
 
 | Path | What it is |
 | --- | --- |
-| `apps/web` | React, Vite, MapLibre GL JS. `index.html` is the shell; `src/app-shell.ts` mounts it. |
+| `apps/web` | No-build web shell. `index.html` links CSS and classic scripts. MapLibre GL JS is in `vendor/`. |
 | `services/geocore` | Fastify API gateway |
 | `packages/contracts` | OpenAPI 3.1 and generated types |
 | `packages/design-tokens` | Colour, type, material, and motion tokens |
@@ -46,4 +46,4 @@ CI runs those plus gitleaks, and fails if `apps/web/preview/index.html` is stale
 
 Roadmap only, with no code in this repo: iOS (Swift, MapLibre Native, Ferrostar; needs macOS and Xcode), Android (Kotlin, Compose, MapLibre Android), and desktop (SwiftUI on macOS, Tauri 2 on Windows and Linux).
 
-Search and discovery data in v1 is mock and labeled MOCK DATA in the UI. The USGS earthquake layer is live public-domain data fetched by GEO CORE. The development basemap is Natural Earth geometry via MapLibre demo tiles. Production basemap is self-hosted Protomaps PMTiles, which this repo does not provision.
+Search and discovery data in the web page is mock and labeled MOCK DATA in the UI. The USGS earthquake layer is live public-domain data the page fetches from the public feed. GEO CORE can still fetch that feed for other clients. The development basemap is Natural Earth geometry via MapLibre demo tiles. Production basemap is self-hosted Protomaps PMTiles, which this repo does not provision.

@@ -1,8 +1,6 @@
 import js from "@eslint/js";
 import globals from "globals";
 import tseslint from "typescript-eslint";
-import react from "eslint-plugin-react";
-import reactHooks from "eslint-plugin-react-hooks";
 
 export default tseslint.config(
   {
@@ -15,6 +13,7 @@ export default tseslint.config(
       "**/test-results/**",
       "**/*.d.ts",
       "packages/contracts/src/generated/**",
+      "apps/web/vendor/**",
     ],
   },
   js.configs.recommended,
@@ -29,24 +28,15 @@ export default tseslint.config(
     },
   },
   {
-    files: ["apps/web/**/*.{ts,tsx}"],
-    plugins: {
-      react,
-      "react-hooks": reactHooks,
-    },
+    files: ["apps/web/**/*.js"],
     languageOptions: {
       globals: {
         ...globals.browser,
+        maplibregl: "readonly",
       },
     },
-    settings: {
-      react: { version: "detect" },
-    },
     rules: {
-      ...react.configs.recommended.rules,
-      ...reactHooks.configs.recommended.rules,
-      "react/react-in-jsx-scope": "off",
-      "react/prop-types": "off",
+      "no-unused-vars": ["error", { argsIgnorePattern: "^_", caughtErrors: "none" }],
     },
   },
   {

@@ -4,11 +4,9 @@ VISIO-X is a map-first client. VIREO-X builds it. This repository is the develop
 
 ## Rule: clients do not talk to providers
 
-The web client calls GEO CORE (`services/geocore`) only. It does not embed provider keys, provider SDKs, or direct provider URLs of its own choosing.
+GEO CORE (`services/geocore`) is the server gateway. It holds configuration in environment variables. Variable names are listed in `.env.example`. Values are never committed. There is no secrets file and no key material in the repo.
 
-GEO CORE holds configuration in environment variables. Variable names are listed in `.env.example`. Values are never committed. There is no secrets file and no key material in the repo.
-
-The one development exception is the basemap: GEO CORE returns a MapLibre style whose tile URLs point at a keyless development source. The client renders that style. It does not pick the source. Production replaces those URLs with self-hosted Protomaps PMTiles. See the basemap section below.
+The web shell in `apps/web` is opened as a file, including from Spck on iPhone, so it has no local server to proxy through. It fetches two keyless public sources itself: MapLibre demo tiles for the development basemap, and the USGS magnitude 2.5+ day feed when the earthquake layer is on. It does not embed provider keys. GEO CORE still exposes those same sources for other clients. Production basemap is self-hosted Protomaps PMTiles. See the basemap section below.
 
 ## Canonical place IDs
 
@@ -37,14 +35,14 @@ GEO CORE does not invent provider payloads, permissions, or endpoints. Search an
 ## Layout
 
 ```
-apps/web            TypeScript, React, Vite, MapLibre GL JS
+apps/web            Plain HTML, CSS, and classic JavaScript. No package.json.
 services/geocore    TypeScript Node API gateway (Fastify)
 packages/contracts  OpenAPI 3.1 and generated TypeScript types
 packages/design-tokens
 docs
 ```
 
-pnpm workspaces wire those packages together.
+pnpm workspaces wire `services/geocore`, `packages/contracts`, and `packages/design-tokens`. `apps/web` is not a package.
 
 Roadmap, not in this repo: iOS (native Swift, MapLibre Native, Ferrostar; needs macOS and Xcode), Android (Kotlin, Jetpack Compose, MapLibre Android), and desktop (SwiftUI on macOS, Tauri 2 on Windows and Linux).
 
@@ -98,9 +96,9 @@ These stay as documents until someone runs them locally. This repo does not star
 
 ## Clients
 
-`apps/web/preview/index.html` is a committed single-file build of that shell for opening in Spck or as a `file://` page. It does not call GEO CORE. Search and discovery are the labeled mock catalog, the basemap is the MapLibre demo tiles, and the earthquake toggle reads the USGS public feed. Regenerate it with `pnpm --filter web build:preview`.
+`apps/web/index.html` is the web client. Open that file. There is no Vite build, no React runtime, and no module graph. Stylesheets are linked by area. A short script in the head sets the theme from `localStorage` before paint. Scripts at the end of the body are classic `script src` tags, in this order: MapLibre (vendored UMD), state, theme, map, location, search and discovery, bottom sheet, navigation, catalog and feeds, then `js/app.js`. They share one global, `window.VisioX`.
 
-`apps/web` is the client. `index.html` is the shell: theme is applied before paint, stylesheets are linked by area, and `#root` is the React mount. `src/app-shell.ts` is the module entry. It wires state, theme, the map, location, search and discovery, the bottom sheet, navigation, and the GEO CORE client, then mounts React. React renders the four views (MAP, MARKETPLACE, SERVICES, YOU) as sections. Mock records show a MOCK DATA label. Design tokens come from `packages/design-tokens`. API types come from `packages/contracts`.
+The page has four views: map, marketplace, services, and you. Search and discovery read a labeled mock catalog (`is_mock: true`, visible MOCK DATA). The map is a MapLibre globe on demo tiles. The earthquake control fetches the USGS public feed in the browser and shows a status notice if that fetch fails. CSS variables match `packages/design-tokens`. The web page does not import that package at runtime, because a `file://` page cannot resolve a workspace package.
 
 ## Secrets
 

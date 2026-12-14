@@ -39,11 +39,6 @@ jobs:
       - name: Unit tests
         run: pnpm test
 
-      - name: File preview is current
-        run: |
-          pnpm --filter web build:preview
-          git diff --exit-code -- apps/web/preview/index.html
-
       - name: Secret scanning
         run: |
           curl -sSfL "https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz" -o /tmp/gitleaks.tar.gz
@@ -70,8 +65,8 @@ jobs:
       - name: Install
         run: pnpm install --frozen-lockfile
 
-      - name: Install browser
-        run: pnpm --filter @visiox/web exec playwright install --with-deps chromium
+      - name: Install browsers
+        run: pnpm exec playwright install --with-deps chromium webkit
 
       - name: End-to-end tests
-        run: pnpm --filter @visiox/web test:e2e
+        run: pnpm test:e2e

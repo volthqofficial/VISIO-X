@@ -47,3 +47,7 @@ Approved product direction: progressive disclosure (ADAPTIVE) and cartography th
 ## D12. Delivery is stacked and unmerged
 
 Foundation, contracts and GEO CORE, design tokens, and the web Home land as four stacked pull requests. Each is installable and covered by CI. None is merged from this work.
+
+## D13. The web client is plain JavaScript with no build (2026-12-13)
+
+The founder develops on iPhone in Spck Editor and opens `apps/web/index.html` directly. On 2026-12-13 the web client moved from Vite, React, and TypeScript to plain HTML, CSS, and classic scripts so that file runs with no build step. Modules share `window.VisioX`. MapLibre GL JS is vendored as the standard UMD build. The trade-off is that the web page has no TypeScript type checks. GEO CORE, contracts, and design tokens stay typed. Because the page has no local server, it fetches MapLibre demo tiles and the public USGS earthquake feed itself. GEO CORE remains the gateway for other clients.

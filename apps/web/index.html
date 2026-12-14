@@ -1,53 +1,146 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
   <head>
-    <meta charset="UTF-8" />
+    <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>VISIO-X — UNDERSTAND THE WORLD</title>
-    <meta
-      name="description"
-      content="VISIO-X Home. The globe, search, and discovery go through GEO CORE. Mock records are labeled."
-    />
+    <meta name="description" content="VISIO-X is a map-first view of the world. This page runs as plain HTML, CSS, and JavaScript with no build step." />
     <meta name="color-scheme" content="dark light" />
     <meta name="theme-color" content="#090D12" />
+    <!-- FOUNDATION -->
+    <link rel="stylesheet" href="./css/tokens.css" />
+    <link rel="stylesheet" href="./css/base.css" />
+    <!-- MAP ENGINE -->
+    <link rel="stylesheet" href="./vendor/maplibre-gl.css" />
+    <link rel="stylesheet" href="./css/map.css" />
+    <!-- BOTTOM SHEET -->
+    <link rel="stylesheet" href="./css/sheet.css" />
+    <!-- NAVIGATION -->
+    <link rel="stylesheet" href="./css/navigation.css" />
+    <!-- SEARCH & DISCOVERY -->
+    <link rel="stylesheet" href="./css/discovery.css" />
+    <!-- RESPONSIVE -->
+    <link rel="stylesheet" href="./css/responsive.css" />
     <script>
       (function () {
-        var saved = null;
+        var theme = "dark";
+        var source = "system";
         try {
-          saved = localStorage.getItem("visiox-theme");
-        } catch (e) {}
-        var theme = saved === "light" || saved === "dark" ? saved : (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
-        var root = document.documentElement;
-        root.setAttribute("data-theme", theme);
-        root.setAttribute("data-theme-source", saved === "light" || saved === "dark" ? "saved" : "system");
-        root.style.colorScheme = theme;
+          var saved = localStorage.getItem("visiox-theme");
+          if (saved === "light" || saved === "dark") {
+            theme = saved;
+            source = "saved";
+          } else if (window.matchMedia("(prefers-color-scheme: light)").matches) {
+            theme = "light";
+          }
+        } catch (error) {
+          theme = "dark";
+        }
+        document.documentElement.setAttribute("data-theme", theme);
+        document.documentElement.setAttribute("data-theme-source", source);
       })();
     </script>
-
-    <!-- DESIGN TOKENS -->
-    <link rel="stylesheet" href="/src/styles/tokens.css" />
-    <!-- BASE -->
-    <link rel="stylesheet" href="/src/styles/base.css" />
-    <!-- MAP ENGINE -->
-    <link rel="stylesheet" href="/src/styles/map.css" />
-    <!-- BOTTOM SHEET -->
-    <link rel="stylesheet" href="/src/styles/sheet.css" />
-    <!-- NAVIGATION -->
-    <link rel="stylesheet" href="/src/styles/navigation.css" />
-    <!-- SEARCH & DISCOVERY -->
-    <link rel="stylesheet" href="/src/styles/discovery.css" />
-    <!-- RESPONSIVE -->
-    <link rel="stylesheet" href="/src/styles/responsive.css" />
   </head>
   <body class="app app-shell" data-view="MAP">
+    <a class="skip" href="#main">Skip to content</a>
     <div id="shell-announcer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
-    <main id="main">
-      <!-- React renders MAP, MARKETPLACE, SERVICES, and YOU as sections with data-view-section. -->
-      <div id="root"></div>
+    <main id="main" class="shell" data-layout="phone">
+      <aside class="panel" id="panel" aria-label="Context"></aside>
+      <header class="top-search" id="top-search">
+        <div class="wordmark">
+          <p class="wordmark-label">Wordmark placeholder</p>
+          <p class="wordmark-text">VISIO-X</p>
+          <p class="slogan">UNDERSTAND THE WORLD</p>
+        </div>
+        <form class="search" role="search" onsubmit="return false;">
+          <label class="sr-only" for="search-input">Search</label>
+          <input id="search-input" data-testid="search-input" type="search" placeholder="Search anywhere in the world" autocomplete="off" />
+        </form>
+      </header>
+      <div class="stage">
+        <div id="map" class="map" data-testid="map" data-permission="UNKNOWN" data-map-mode="GLOBAL" data-discovery="GLOBAL" data-map-center="0.0000,20.0000" data-map-zoom="1.50" data-map-ready="false" data-earthquakes="off" role="application" aria-label="World map"></div>
+        <div class="map-controls" data-testid="map-controls">
+          <button type="button" id="layers-button" data-testid="layers-button" aria-expanded="false">Layers</button>
+          <div id="layer-panel" class="layer-panel" hidden>
+            <p data-testid="dev-basemap-note">Development basemap: Natural Earth via MapLibre demotiles. Production uses self-hosted Protomaps PMTiles.</p>
+            <ul>
+              <li><button type="button" aria-pressed="true" disabled>Basemap</button></li>
+              <li><button type="button" id="layer-usgs" data-testid="layer-usgs-earthquakes" aria-pressed="false">Earthquakes M2.5+</button></li>
+            </ul>
+          </div>
+          <button type="button" id="zoom-in" aria-label="Zoom in">+</button>
+          <button type="button" id="zoom-out" aria-label="Zoom out">−</button>
+          <button type="button" id="locate" data-testid="locate" aria-label="Locate">Locate</button>
+        </div>
+        <section class="sheet" id="sheet" data-testid="sheet" data-position="COLLAPSED" data-height="132" aria-label="Place content">
+          <button type="button" class="sheet-handle" id="sheet-handle" data-testid="sheet-handle" aria-label="Drag the sheet"><span class="handle-bar"></span></button>
+          <div class="sheet-detents">
+            <button type="button" id="detent-collapsed" data-testid="detent-COLLAPSED">Collapsed</button>
+            <button type="button" id="detent-half" data-testid="detent-HALF">Half</button>
+            <button type="button" id="detent-expanded" data-testid="detent-EXPANDED">Expanded</button>
+          </div>
+          <div class="sheet-body" id="sheet-body">
+            <div id="content" class="context" data-testid="context" data-section="MAP">
+              <p id="status" class="status" data-testid="status" hidden></p>
+              <section class="view" data-view-section="map" id="view-map">
+                <section id="discovery-feed" class="feed" data-testid="discovery-feed" data-context="GLOBAL" aria-label="Discovery"></section>
+                <section id="search-results" data-testid="search-results" hidden></section>
+                <article id="place-detail" class="place-detail" data-testid="place-detail" hidden></article>
+              </section>
+              <section class="view" data-view-section="marketplace" id="view-marketplace" data-testid="marketplace" hidden>
+                <h2>Marketplace</h2>
+                <p>No marketplace is connected. Listings are not invented here.</p>
+              </section>
+              <section class="view" data-view-section="services" id="view-services" data-testid="services" hidden>
+                <h2>Services</h2>
+                <p>No service provider is connected.</p>
+              </section>
+              <section class="view" data-view-section="you" id="view-you" data-testid="you" hidden>
+                <h2>You</h2>
+                <p>Location permission: <strong id="permission-state" data-testid="permission-state">UNKNOWN</strong></p>
+                <button type="button" id="location-rerequest" data-testid="location-rerequest">Request location access</button>
+                <button type="button" id="reset-sheet">Reset sheet</button>
+                <button type="button" id="theme-toggle">Toggle theme</button>
+                <p>This development session is not signed in.</p>
+              </section>
+            </div>
+          </div>
+        </section>
+      </div>
+      <div class="permission-prompt" id="location-prompt" data-testid="location-prompt" role="dialog" aria-labelledby="location-title">
+        <h2 id="location-title">Location</h2>
+        <p>VISIO-X can center the map on you. The choice stays on this device.</p>
+        <div class="prompt-actions">
+          <button type="button" id="location-allow" data-testid="location-allow">Enable location</button>
+          <button type="button" id="location-skip" data-testid="location-skip">Continue without location</button>
+        </div>
+      </div>
     </main>
-
-    <!-- STATE, THEME, MAP ENGINE, LOCATION, SEARCH & DISCOVERY, BOTTOM SHEET, NAVIGATION, API CLIENT -->
+    <nav class="primary-nav" id="primary-nav" data-testid="primary-nav" aria-label="Primary">
+      <button type="button" data-testid="nav-MAP" data-section="MAP" aria-current="page">MAP</button>
+      <button type="button" data-testid="nav-MARKETPLACE" data-section="MARKETPLACE">MARKETPLACE</button>
+      <button type="button" data-testid="nav-SERVICES" data-section="SERVICES">SERVICES</button>
+      <button type="button" data-testid="nav-YOU" data-section="YOU">YOU</button>
+    </nav>
+    <!-- VENDOR -->
+    <script src="./vendor/maplibre-gl.js"></script>
+    <!-- STATE -->
+    <script src="./js/state.js"></script>
+    <!-- THEME -->
+    <script src="./js/theme.js"></script>
+    <!-- MAP ENGINE -->
+    <script src="./js/map.js"></script>
+    <!-- LOCATION -->
+    <script src="./js/location.js"></script>
+    <!-- SEARCH & DISCOVERY -->
+    <script src="./js/search.js"></script>
+    <!-- BOTTOM SHEET -->
+    <script src="./js/sheet.js"></script>
+    <!-- NAVIGATION -->
+    <script src="./js/navigation.js"></script>
+    <!-- API/DATA -->
+    <script src="./js/data.js"></script>
     <!-- APPLICATION ENTRY POINT -->
-    <script type="module" src="/src/app-shell.ts"></script>
+    <script src="./js/app.js"></script>
   </body>
 </html>
