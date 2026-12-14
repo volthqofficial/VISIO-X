@@ -1,7 +1,6 @@
 import { useAppState, useDispatch } from "../state/store.js";
 import { DiscoveryFeed } from "./DiscoveryFeed.js";
 import { PlaceDetailPanel } from "./PlaceDetailPanel.js";
-import { RoutePreview } from "./RoutePreview.js";
 import { SearchResults } from "./SearchResults.js";
 import { StatusNotice } from "./StatusNotice.js";
 import { useLocationRequest } from "./LocationManager.js";
@@ -31,7 +30,6 @@ export function ContextualContent() {
         <section aria-label="Services" data-testid="services">
           <h2>Services</h2>
           <p>No service provider is connected.</p>
-          <RoutePreview />
         </section>
       ) : null}
       {state.activeSection === "YOU" ? (

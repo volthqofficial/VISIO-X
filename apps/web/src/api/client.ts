@@ -69,7 +69,3 @@ export interface EarthquakeFeature {
 export function fetchLayerData(path: string): Promise<EarthquakeCollection> {
   return apiGet(path);
 }
-
-export function fetchRoutes(): Promise<never> {
-  return apiGet("/v1/routes");
-}

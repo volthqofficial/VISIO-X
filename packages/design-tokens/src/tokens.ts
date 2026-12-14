@@ -1,8 +1,3 @@
-export const direction = {
-  disclosure: "adaptive",
-  cartography: "intelligent-hybrid",
-} as const;
-
 export const brand = {
   name: "VISIO-X",
   wordmark: "VISIO-X",

@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { ApiError, fetchPlace, type Place } from "../api/client.js";
 import { useAppState } from "../state/store.js";
 import { MockDataLabel } from "./MockDataLabel.js";
-import { RoutePreview } from "./RoutePreview.js";
 
 export function PlaceDetailPanel() {
   const state = useAppState();
@@ -41,7 +40,6 @@ export function PlaceDetailPanel() {
       <p>{place?.summary ?? selected.summary ?? selected.subtitle}</p>
       {place?.address ? <p>{place.address}</p> : null}
       {message ? <p role="status">{message}</p> : null}
-      <RoutePreview />
     </article>
   );
 }

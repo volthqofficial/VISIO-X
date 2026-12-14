@@ -1,6 +1,6 @@
 import cors from "@fastify/cors";
 import Fastify, { type FastifyInstance } from "fastify";
-import { HttpError, ROUTE_NOT_IMPLEMENTED } from "./httpError.js";
+import { HttpError } from "./httpError.js";
 import { BASEMAP_LAYER_ID, EARTHQUAKE_LAYER_ID, listLayers } from "./layers.js";
 import { buildMapStyle } from "./mapStyle.js";
 import { MockPlaceProvider } from "./providers/mockPlaceProvider.js";
@@ -168,11 +168,6 @@ export function buildApp(options: BuildOptions = {}): FastifyInstance {
       reply.status(502).send(errorBody(502, "Bad Gateway", message));
       return reply;
     }
-  });
-
-  app.get("/v1/routes", async (_request, reply) => {
-    reply.status(501).send(errorBody(501, "Not Implemented", ROUTE_NOT_IMPLEMENTED));
-    return reply;
   });
 
   return app;

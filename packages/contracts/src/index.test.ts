@@ -6,16 +6,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { CONTRACTS_PACKAGE, readOpenApiDocument } from "./index.js";
 
-const REQUIRED_SCHEMAS = [
-  "Place",
-  "SearchResult",
-  "Provenance",
-  "Layer",
-  "Route",
-  "DiscoveryCard",
-  "User",
-  "Entitlement",
-];
+const REQUIRED_SCHEMAS = ["Place", "SearchResult", "Provenance", "Layer", "DiscoveryCard"];
 
 describe("contracts package", () => {
   it("publishes the GEO CORE OpenAPI document and the required schemas", () => {

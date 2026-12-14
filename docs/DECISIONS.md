@@ -2,7 +2,7 @@
 
 ## D1. pnpm workspaces, four clients, one gateway
 
-The repo is a pnpm workspace. TypeScript packages (`apps/web`, `services/geocore`, `packages/contracts`, `packages/design-tokens`) share a lockfile and a CI pipeline. iOS, Android, and desktop stay as README placeholders until a machine with the native toolchain exists. Splitting them into separate repositories would hide the contract they all have to share.
+The repo is a pnpm workspace. The working packages are `apps/web`, `services/geocore`, `packages/contracts`, and `packages/design-tokens`. They share a lockfile and a CI pipeline. iOS, Android, and desktop are roadmap notes in the architecture doc, not trees in this repo.
 
 ## D2. GEO CORE is the provider boundary
 
@@ -28,9 +28,9 @@ The USGS GeoJSON summary feed for magnitude 2.5+ earthquakes over the past day i
 
 `GET /v1/search` is not viewport-bound. v1 answers from a mock `PlaceProvider` so the Home UI and the contract can be tested. Photon is the planned replacement. The mock catalog is synthetic development data, always `is_mock: true`. It is not a copy of a commercial places API.
 
-## D8. Routing is an explicit 501
+## D8. Routing is not in this tree
 
-Valhalla is the planned routing engine and is not running. `GET /v1/routes` returns 501 with a clear message. The `Route` schema exists so the success body is specified before an engine is attached. The client shows that unavailable state. It does not draw a made-up line.
+Valhalla is the planned routing engine. There is no route endpoint and no route line in the client. The SERVICES destination says that no provider is connected.
 
 ## D9. Weather, if added, uses MET Norway
 

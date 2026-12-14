@@ -36,12 +36,11 @@ CI runs those plus gitleaks.
 | Path | What it is |
 | --- | --- |
 | `apps/web` | React, Vite, MapLibre GL JS |
-| `apps/ios` | Placeholder. Native Swift later. Needs macOS and Xcode. |
-| `apps/android` | Placeholder. Kotlin and Compose later. |
-| `apps/desktop` | Placeholder. SwiftUI (macOS) and Tauri 2 (Windows/Linux) later. |
 | `services/geocore` | Fastify API gateway |
 | `packages/contracts` | OpenAPI 3.1 and generated types |
 | `packages/design-tokens` | Colour, type, material, and motion tokens |
 | `docs` | Architecture and decisions |
+
+Roadmap only, with no code in this repo: iOS (Swift, MapLibre Native, Ferrostar; needs macOS and Xcode), Android (Kotlin, Compose, MapLibre Android), and desktop (SwiftUI on macOS, Tauri 2 on Windows and Linux).
 
 Search and discovery data in v1 is mock and labeled MOCK DATA in the UI. The USGS earthquake layer is live public-domain data fetched by GEO CORE. The development basemap is Natural Earth geometry via MapLibre demo tiles. Production basemap is self-hosted Protomaps PMTiles, which this repo does not provision.
