@@ -232,10 +232,9 @@
     var stage = document.getElementById("stage");
     if (node) node.dataset.projection = type;
     if (stage) stage.dataset.projection = type;
-    var globe = document.getElementById("view-globe");
-    var flat = document.getElementById("view-mercator");
-    if (globe) globe.setAttribute("aria-pressed", type === "globe" ? "true" : "false");
-    if (flat) flat.setAttribute("aria-pressed", type === "mercator" ? "true" : "false");
+    document.querySelectorAll("[data-map-choice]").forEach(function (button) {
+      button.setAttribute("aria-pressed", button.getAttribute("data-map-choice") === type ? "true" : "false");
+    });
   }
 
   function commitProjection() {
@@ -257,11 +256,11 @@
         type: "circle",
         source: "quakes",
         paint: {
-          "circle-radius": ["interpolate", ["linear"], ["coalesce", ["get", "mag"], 2.5], 2, 3.5, 5, 7, 7, 12],
+          "circle-radius": ["interpolate", ["linear"], ["coalesce", ["get", "mag"], 2.5], 2, 6, 5, 11, 7, 18],
           "circle-color": "#F5A524",
-          "circle-opacity": 0.95,
-          "circle-stroke-width": ["interpolate", ["linear"], ["coalesce", ["get", "mag"], 2.5], 2, 4, 7, 9],
-          "circle-stroke-color": "rgba(245, 165, 36, 0.38)",
+          "circle-opacity": 1,
+          "circle-stroke-width": ["interpolate", ["linear"], ["coalesce", ["get", "mag"], 2.5], 2, 8, 7, 16],
+          "circle-stroke-color": "rgba(245, 165, 36, 0.55)",
           "circle-stroke-opacity": 0.9,
         },
       });
@@ -337,7 +336,7 @@
         return;
       }
       var canvas = map.getCanvas();
-      canvas.style.transition = "opacity 0.36s cubic-bezier(0.16, 1, 0.3, 1)";
+      canvas.style.transition = "opacity 0.42s cubic-bezier(0.16, 1, 0.3, 1)";
       canvas.style.opacity = "0.15";
       window.setTimeout(function () {
         commitProjection();

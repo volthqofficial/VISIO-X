@@ -25,6 +25,18 @@
     current: function () {
       return document.documentElement.dataset.theme === "light" ? "light" : "dark";
     },
+    preference: function () {
+      return document.documentElement.dataset.themeSource === "saved" ? VX.theme.current() : "system";
+    },
+    followSystem: function () {
+      try {
+        window.localStorage.removeItem(KEY);
+      } catch {
+        /* storage can be blocked */
+      }
+      apply(systemTheme(), "system");
+      if (VX.onTheme) VX.onTheme(VX.theme.current());
+    },
     set: function (theme) {
       try {
         window.localStorage.setItem(KEY, theme);

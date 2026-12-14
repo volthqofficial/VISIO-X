@@ -38,8 +38,19 @@
   }
 
   function syncPrompt(state) {
-    document.getElementById("location-prompt").hidden = state.permission !== "UNKNOWN" || state.promptDismissed;
-    document.getElementById("permission-state").textContent = state.permission;
+    var prompt = document.getElementById("location-prompt");
+    var open = state.permission === "UNKNOWN" && !state.promptDismissed;
+    if (open) VX.pop.show(prompt);
+    else VX.pop.hide(prompt);
+    var permission = document.getElementById("permission-state");
+    if (permission) permission.textContent = state.permission;
+    document.querySelectorAll("[data-quake-switch]").forEach(function (node) {
+      var on = state.layers.indexOf("usgs-earthquakes") !== -1;
+      node.setAttribute("aria-checked", on ? "true" : "false");
+    });
+    document.querySelectorAll("[data-appearance]").forEach(function (node) {
+      node.setAttribute("aria-pressed", node.getAttribute("data-appearance") === VX.theme.preference() ? "true" : "false");
+    });
   }
 
   VX.loadDiscovery = function (context, center) {
@@ -103,7 +114,7 @@
       VX.map.hideQuakes();
       map.dataset.earthquakes = "off";
       button.setAttribute("aria-pressed", "false");
-      if (quakeNote) quakeNote.remove();
+      if (quakeNote) quakeNote.hidden = true;
       return;
     }
     map.dataset.earthquakes = "loading";
@@ -112,10 +123,8 @@
       VX.patch({ layers: ["basemap", "usgs-earthquakes"] });
       VX.map.showQuakes(geojson.features || []);
       map.dataset.earthquakes = "ready";
-      var note = document.createElement("p");
-      note.id = "quake-credit";
-      note.textContent = "Credit: U.S. Geological Survey. U.S. public domain.";
-      document.getElementById("layer-panel").appendChild(note);
+      var note = document.getElementById("quake-credit");
+      if (note) note.hidden = false;
       quakeNote = note;
       announce("Earthquake layer ready.");
     }).catch(function (error) {
@@ -157,8 +166,27 @@
   document.getElementById("layers-button").addEventListener("click", function () {
     var panel = document.getElementById("layer-panel");
     var button = document.getElementById("layers-button");
-    panel.hidden = !panel.hidden;
-    button.setAttribute("aria-expanded", panel.hidden ? "false" : "true");
+    var open = panel.hidden || !panel.classList.contains("is-shown");
+    if (open) VX.pop.show(panel);
+    else VX.pop.hide(panel);
+    button.setAttribute("aria-expanded", open ? "true" : "false");
+  });
+  document.querySelectorAll("[data-appearance]").forEach(function (button) {
+    button.addEventListener("click", function () {
+      var choice = button.getAttribute("data-appearance");
+      if (choice === "system") VX.theme.followSystem();
+      else VX.theme.set(choice);
+    });
+  });
+  document.querySelectorAll("[data-map-choice]").forEach(function (button) {
+    if (button.id === "view-globe" || button.id === "view-mercator") return;
+    button.addEventListener("click", function () {
+      VX.map.setProjection(button.getAttribute("data-map-choice"), true);
+    });
+  });
+  document.querySelectorAll("[data-quake-switch]").forEach(function (button) {
+    if (button.id === "layer-usgs") return;
+    button.addEventListener("click", toggleQuakes);
   });
   document.getElementById("view-globe").addEventListener("click", function () {
     VX.map.setProjection("globe", true);
@@ -168,19 +196,16 @@
   });
   document.getElementById("layer-usgs").addEventListener("click", toggleQuakes);
   VX.setAvatar = function (url) {
-    var img = document.getElementById("you-avatar-img");
-    if (!img) return;
-    if (!url) {
-      img.hidden = true;
-      img.removeAttribute("src");
-      return;
-    }
-    img.alt = "";
-    img.onload = function () { img.hidden = false; };
-    img.onerror = function () { img.hidden = true; };
-    img.src = url;
+    document.querySelectorAll(".vx-avatar img").forEach(function (img) {
+      if (!url) {
+        img.hidden = true;
+        img.removeAttribute("src");
+        return;
+      }
+      img.alt = "";
+      img.onload = function () { img.hidden = false; };
+      img.onerror = function () { img.hidden = true; };
+      img.src = url;
+    });
   };
-  document.getElementById("theme-toggle").addEventListener("click", function () {
-    VX.theme.set(VX.theme.current() === "dark" ? "light" : "dark");
-  });
 })(window.VisioX = window.VisioX || {});

@@ -59,3 +59,7 @@ Founder feedback: the first Home was too blue and put too much on the map. The m
 ## D15. The sheet and the nav are one glass panel (2026-12-14)
 
 The location prompt is a centered glass card, the same material as the search pill. The bottom nav sits inside the sheet as its bottom row, so the phone has one floating panel instead of a bar plus a card. Globe view uses a neutral black sky, not MapLibre's default blue atmosphere, and a static-or-slow starfield in the space around the globe. Standard map is mercator, remembered in `localStorage`, with no stars. There is still no account system: the YOU tab is an empty avatar circle until a photo URL is provided.
+
+## D16. Full sections and a mock Explore feed (2026-12-14)
+
+Marketplace, Services, and You open as full glass screens over the map. The nav stays reachable. Marketplace and Services are empty states. You is a profile for Guest, not signed in, with working controls for appearance, map view, location, and the earthquake layer. The sheet, when opened, scrolls a mock Explore feed. Every card is `is_mock` and each row shows MOCK DATA. Names are samples, image areas are neutral placeholders, and weather is marked not connected. See all is present and disabled until a provider exists. Cards, menus, and sections ease in with a spring; reduced motion uses a short fade.
