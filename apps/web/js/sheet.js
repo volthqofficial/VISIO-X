@@ -18,8 +18,17 @@
 
   window.__visioxSheetFrames = window.__visioxSheetFrames || [];
 
-  function expanded() { return Math.round(window.innerHeight * 0.86); }
-  function half() { return Math.round(window.innerHeight * 0.46); }
+  function measurePeek() {
+    if (!sheet) return PEEK;
+    var peek = sheet.querySelector(".sheet-peek");
+    var nav = document.getElementById("primary-nav");
+    var next = (peek ? peek.offsetHeight : 56) + (nav && sheet.contains(nav) ? nav.offsetHeight : 0);
+    PEEK = Math.max(108, next);
+    sheet.dataset.collapsed = String(PEEK);
+    return PEEK;
+  }
+  function expanded() { return Math.max(half() + 80, Math.round(window.innerHeight * 0.86)); }
+  function half() { return Math.max(PEEK + 80, Math.round(window.innerHeight * 0.46)); }
   function targetFor(position) {
     if (position === "EXPANDED") return expanded();
     if (position === "HALF") return half();
@@ -155,8 +164,17 @@
   }
 
   VX.sheet = {
+    remeasure: function () {
+      if (!sheet) return;
+      measurePeek();
+      if (!dragging && VX.getState && VX.getState().sheet === "COLLAPSED") {
+        motion.position = PEEK;
+        apply(PEEK);
+      }
+    },
     start: function () {
       sheet = document.getElementById("sheet");
+      measurePeek();
       apply(PEEK);
       var handle = document.getElementById("sheet-handle");
       handle.addEventListener("pointerdown", onDown);

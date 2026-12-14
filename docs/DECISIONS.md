@@ -55,3 +55,7 @@ The founder develops on iPhone in Spck Editor and opens `apps/web/index.html` di
 ## D14. Home chrome is neutral glass (2026-12-14)
 
 Founder feedback: the first Home was too blue and put too much on the map. The map screen no longer carries a wordmark card, zoom buttons, or Collapsed/Half/Expanded buttons. Search is a floating glass pill. Layers and Locate are round glass icon buttons. The sheet is drag-only, with the handle also taking arrow keys and Enter. The bottom nav is a floating glass pill; the active item is a lighter grey highlight, not a blue fill. Electric Blue stays on focus rings and small indicators. The development basemap is a near-black neutral: dark water, grey land, thin coastlines. Earthquake marks are amber and sized by magnitude. The page is still plain HTML, CSS, and classic scripts.
+
+## D15. The sheet and the nav are one glass panel (2026-12-14)
+
+The location prompt is a centered glass card, the same material as the search pill. The bottom nav sits inside the sheet as its bottom row, so the phone has one floating panel instead of a bar plus a card. Globe view uses a neutral black sky, not MapLibre's default blue atmosphere, and a static-or-slow starfield in the space around the globe. Standard map is mercator, remembered in `localStorage`, with no stars. There is still no account system: the YOU tab is an empty avatar circle until a photo URL is provided.

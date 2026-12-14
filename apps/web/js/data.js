@@ -84,6 +84,15 @@
             attribution: "Natural Earth (public domain). Development tiles from MapLibre demotiles — not for production. Production uses self-hosted Protomaps PMTiles under OSM ODbL.",
           },
         },
+        sky: {
+          "sky-color": "#000000",
+          "horizon-color": "#16191d",
+          "fog-color": water,
+          "fog-ground-blend": 0.12,
+          "horizon-fog-blend": 0.2,
+          "sky-horizon-blend": 0.35,
+          "atmosphere-blend": 0.15,
+        },
         layers: [
           { id: "background", type: "background", paint: { "background-color": water } },
           { id: "land", type: "fill", source: "demotiles", "source-layer": "countries", paint: { "fill-color": land } },

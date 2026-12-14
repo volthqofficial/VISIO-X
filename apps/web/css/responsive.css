@@ -4,14 +4,31 @@ body[data-layout="desktop"] .shell {
   grid-template-rows: minmax(0, 1fr);
 }
 
-body[data-layout="desktop"] .panel { display: flex; }
+body[data-layout="desktop"] .panel {
+  display: flex;
+  overflow: hidden;
+}
+body[data-layout="desktop"] .panel #content {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+}
 
+body[data-layout="desktop"] .panel .vx-nav {
+  flex: 0 0 auto;
+  margin: 12px;
+  border-radius: 22px;
+  border: 1px solid var(--vx-glass-line);
+  background: var(--vx-glass-bg);
+  backdrop-filter: blur(30px) saturate(180%);
+  -webkit-backdrop-filter: blur(30px) saturate(180%);
+}
 body[data-layout="desktop"] .permission-prompt {
-  left: auto;
-  right: 24px;
-  width: 360px;
-  bottom: auto;
-  top: 88px;
+  left: 50%;
+  top: 42%;
+  right: auto;
+  width: min(340px, 36vw);
+  transform: translate(-50%, -50%);
 }
 
 body[data-layout="desktop"] .maplibregl-ctrl-bottom-right {

@@ -60,15 +60,19 @@
     var sheetBody = document.getElementById("sheet-body");
     var content = document.getElementById("content");
     var sheet = document.getElementById("sheet");
+    var nav = document.getElementById("primary-nav");
     shell.dataset.layout = layout;
     document.body.dataset.layout = layout;
     if (layout === "desktop") {
       panel.appendChild(content);
+      panel.appendChild(nav);
       sheet.hidden = true;
     } else {
       sheetBody.appendChild(content);
+      sheet.appendChild(nav);
       sheet.hidden = false;
     }
+    if (VX.sheet) VX.sheet.remeasure();
     if (VX.map) VX.map.resize();
   }
 
