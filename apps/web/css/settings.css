@@ -3,7 +3,7 @@
   --text-primary: var(--fg);
   --settings-secondary: #98989f;
   --settings-tertiary: #6d6d76;
-  --settings-card: rgba(255, 255, 255, 0.06);
+  --settings-card: rgba(255, 255, 255, 0.08);
   --settings-card-border: rgba(255, 255, 255, 0.16);
   --settings-sep: rgba(255, 255, 255, 0.14);
   --settings-pressed: rgba(255, 255, 255, 0.08);
@@ -24,7 +24,7 @@
 :root[data-theme="light"] {
   --settings-secondary: #6b6b76;
   --settings-tertiary: #8a8a94;
-  --settings-card: rgba(255, 255, 255, 0.5);
+  --settings-card: rgba(255, 255, 255, 0.42);
   --settings-card-border: rgba(0, 0, 0, 0.06);
   --settings-sep: rgba(0, 0, 0, 0.08);
   --settings-pressed: rgba(0, 0, 0, 0.06);
@@ -63,7 +63,7 @@
 .settings-icon svg {
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.75;
+  stroke-width: 1.5;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
@@ -119,7 +119,7 @@
   height: 0.5px;
   background: var(--settings-sep);
 }
-.settings-list--nav .settings-row:not(:last-child)::after { left: 58px; }
+.settings-list--nav .settings-row:not(:last-child)::after { left: 62px; }
 button.settings-row { cursor: pointer; }
 button.settings-row:active { background: var(--settings-pressed); }
 .settings-row--stack { flex-direction: column; align-items: stretch; gap: 10px; }
@@ -131,22 +131,19 @@ button.settings-row:active { background: var(--settings-pressed); }
   align-items: center;
   justify-content: center;
   flex: 0 0 auto;
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  color: #fff;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  color: rgba(255, 255, 255, 0.92);
+  background: rgba(255, 255, 255, 0.07);
+  border: 0.5px solid rgba(255, 255, 255, 0.14);
 }
-.settings-icon svg { width: 16px; height: 16px; }
-.settings-icon--appearance { background: linear-gradient(180deg, #d8b4fe, #7c3aed); }
-.settings-icon--security { background: linear-gradient(180deg, #fda4af, #e11d48); }
-.settings-icon--notifications { background: linear-gradient(180deg, #fdba74, #c2410c); }
-.settings-icon--account { background: linear-gradient(180deg, #93c5fd, #1d4ed8); }
-.settings-icon--integrations { background: linear-gradient(180deg, #c4b5fd, #6d28d9); }
-.settings-icon--connectors { background: linear-gradient(180deg, #6ee7b7, #047857); }
-.settings-icon--data { background: linear-gradient(180deg, #c5cad1, #4b5563); }
-.settings-icon--billing { background: linear-gradient(180deg, #86efac, #15803d); }
-.settings-icon--developer { background: linear-gradient(180deg, #a1a1aa, #3f3f46); }
-.settings-icon--about { background: linear-gradient(180deg, #cbd5e1, #64748b); }
+.settings-icon svg { width: 18px; height: 18px; }
+:root[data-theme="light"] .settings-icon {
+  color: #1c1c1e;
+  background: rgba(0, 0, 0, 0.06);
+  border-color: rgba(0, 0, 0, 0.08);
+}
 .settings-row-text { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
 .settings-row-label { font-size: 16px; font-weight: 560; letter-spacing: -0.014em; color: var(--text-primary); }
 .settings-row-desc { font-size: 13px; line-height: 1.4; color: var(--settings-tertiary); }

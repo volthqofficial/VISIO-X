@@ -67,6 +67,7 @@ body[data-layout="desktop"] .section-host {
   pointer-events: auto;
   transform: none;
 }
+body[data-layout="desktop"] .section-host::before { display: none; }
 body[data-layout="desktop"] .section-host[hidden] { display: none !important; }
 body[data-layout="desktop"] .section-host .view { padding: 8px 4px 16px; }
 body[data-layout="desktop"][data-section-open="1"] #content { display: none; }
