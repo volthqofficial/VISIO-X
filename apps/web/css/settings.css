@@ -3,8 +3,8 @@
   --text-primary: var(--fg);
   --settings-secondary: #98989f;
   --settings-tertiary: #6d6d76;
-  --settings-card: rgba(255, 255, 255, 0.08);
-  --settings-card-border: rgba(255, 255, 255, 0.16);
+  --settings-card: rgba(255, 255, 255, 0.05);
+  --settings-card-border: rgba(255, 255, 255, 0.24);
   --settings-sep: rgba(255, 255, 255, 0.14);
   --settings-pressed: rgba(255, 255, 255, 0.08);
   --settings-hover: rgba(255, 255, 255, 0.06);
@@ -24,8 +24,8 @@
 :root[data-theme="light"] {
   --settings-secondary: #6b6b76;
   --settings-tertiary: #8a8a94;
-  --settings-card: rgba(255, 255, 255, 0.42);
-  --settings-card-border: rgba(0, 0, 0, 0.06);
+  --settings-card: rgba(255, 255, 255, 0.38);
+  --settings-card-border: rgba(0, 0, 0, 0.12);
   --settings-sep: rgba(0, 0, 0, 0.08);
   --settings-pressed: rgba(0, 0, 0, 0.06);
   --settings-hover: rgba(0, 0, 0, 0.04);
