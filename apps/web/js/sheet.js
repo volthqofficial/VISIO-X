@@ -1,5 +1,5 @@
 (function (VX) {
-  var SPRING = { stiffness: 420, damping: 34, mass: 1 };
+  var SPRING = { stiffness: 280, damping: 28, mass: 1 };
   var sheet = null;
   var PEEK = 84;
   var ORDER = ["COLLAPSED", "HALF", "EXPANDED"];
@@ -7,7 +7,7 @@
   var height = PEEK;
   var motion = { position: PEEK, velocity: 0 };
   var dragVelocity = 0;
-  var dragStartT = 0;
+  var samples = [];
   var frame = 0;
   var last = 0;
   var dragging = false;
@@ -74,16 +74,31 @@
       motion.position = target;
       motion.velocity = 0;
       apply(target);
+      sheet.classList.add("is-settled");
       frame = 0;
       return;
     }
     frame = window.requestAnimationFrame(step);
   }
   function springTo(position) {
+    if (sheet) sheet.classList.remove("is-settled");
     VX.patch({ sheet: position });
     if (frame) window.cancelAnimationFrame(frame);
     last = 0;
     frame = window.requestAnimationFrame(step);
+  }
+  function releaseVelocity() {
+    var now = performance.now();
+    var cutoff = now - 90;
+    var recent = samples.filter(function (sample) { return sample.t >= cutoff; });
+    if (recent.length < 2) return 0;
+    var first = recent[0];
+    var lastSample = recent[recent.length - 1];
+    var dt = Math.max(lastSample.t - first.t, 16);
+    var pxPerSecond = ((first.y - lastSample.y) / dt) * 1000;
+    if (pxPerSecond > 3200) return 3200;
+    if (pxPerSecond < -3200) return -3200;
+    return pxPerSecond;
   }
   var lastSample = 0;
   function record(now) {
@@ -99,9 +114,11 @@
   }
   function move(clientY) {
     var now = performance.now();
-    dragVelocity = (originY - clientY) / Math.max(now - dragStartT, 1);
+    samples.push({ y: clientY, t: now });
+    if (samples.length > 12) samples.shift();
     var next = Math.min(expanded(), Math.max(PEEK, originHeight + (originY - clientY)));
     motion.position = next;
+    motion.velocity = 0;
     apply(next);
     record(now);
   }
@@ -111,8 +128,10 @@
     originY = clientY;
     originHeight = height;
     lastSample = 0;
-    dragStartT = performance.now();
     dragVelocity = 0;
+    motion.velocity = 0;
+    samples = [];
+    if (sheet) sheet.classList.remove("is-settled");
     if (frame) window.cancelAnimationFrame(frame);
     window.addEventListener("pointermove", onMove);
     window.addEventListener("mousemove", onMove);
@@ -153,6 +172,8 @@
     window.removeEventListener("mousemove", onMove);
     window.removeEventListener("pointerup", onUp);
     window.removeEventListener("mouseup", onUp);
+    motion.velocity = releaseVelocity();
+    dragVelocity = motion.velocity / 1000;
     springTo(nearest(height).position);
   }
   function onDown(event) {
@@ -189,6 +210,7 @@
   }
 
   function animate() {
+    if (sheet) sheet.classList.remove("is-settled");
     if (frame) window.cancelAnimationFrame(frame);
     last = 0;
     frame = window.requestAnimationFrame(step);
@@ -207,6 +229,7 @@
       sheet = document.getElementById("sheet");
       measurePeek();
       apply(PEEK);
+      sheet.classList.add("is-settled");
       var handle = document.getElementById("sheet-handle");
       var peek = sheet.querySelector(".sheet-peek");
       peek.addEventListener("pointerdown", onDown);
@@ -227,8 +250,17 @@
       document.body.dataset.sheet = position;
       setAria(position);
       if (dragging) return;
-      if (Math.abs(height - targetFor(position)) < 1) return;
+      if (Math.abs(height - targetFor(position)) < 1) {
+        sheet.classList.add("is-settled");
+        return;
+      }
       animate();
+    },
+    collapse: function () {
+      if (!sheet || !VX.getState || VX.getState().sheet === "COLLAPSED") return;
+      dragVelocity = -0.45;
+      motion.velocity = -1100;
+      springTo("COLLAPSED");
     },
   };
 })(window.VisioX = window.VisioX || {});

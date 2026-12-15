@@ -73,6 +73,8 @@ body[data-layout="desktop"][data-section-open="1"] #content { display: none; }
 
 @media (prefers-reduced-motion: reduce) {
   .sheet { transition: none; }
+  .map-scene,
+  .map-dim { transition: none; }
   body[data-layout="tablet"] .sheet.vx-pop,
   body[data-layout="tablet"] .sheet.vx-pop.is-in,
   body[data-layout="tablet"] .sheet.vx-pop.is-leaving {
@@ -80,3 +82,5 @@ body[data-layout="desktop"][data-section-open="1"] #content { display: none; }
     transition: opacity 80ms linear;
   }
 }
+html[data-motion="off"] .map-scene,
+html[data-motion="off"] .map-dim { transition: none; }

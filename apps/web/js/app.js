@@ -19,12 +19,19 @@
       el.classList.remove("is-leaving");
       if (el.classList.contains("is-in")) return;
       el.classList.remove("is-in");
+      /* iOS Safari drops a transition that starts in the same turn as
+         display:none being cleared. Two frames, with a reflow in each,
+         lets the 0.34s opacity/transform run. */
       void el.offsetWidth;
       var stamp = (el._vxEnter || 0) + 1;
       el._vxEnter = stamp;
       window.requestAnimationFrame(function () {
         if (el._vxEnter !== stamp) return;
-        el.classList.add("is-in");
+        void el.offsetWidth;
+        window.requestAnimationFrame(function () {
+          if (el._vxEnter !== stamp) return;
+          el.classList.add("is-in");
+        });
       });
     },
     leave: function (el, done) {
@@ -138,6 +145,7 @@
 
   VX.runSearch = function (query) {
     var trimmed = query.trim();
+    if (trimmed && VX.activity && VX.activity.record) VX.activity.record("search");
     if (!trimmed) {
       var state = VX.getState();
       VX.patch({ query: "", selectedId: null, results: [], discovery: state.permission === "GRANTED" ? "LOCAL" : "GLOBAL" });
@@ -163,6 +171,7 @@
   VX.selectPlace = function (id) {
     var item = VX.data.place(id);
     if (!item) return;
+    if (VX.activity && VX.activity.record) VX.activity.record("place");
     var state = VX.getState();
     VX.patch({
       selectedId: id,
@@ -189,6 +198,7 @@
       if (quakeNote) quakeNote.remove();
       return;
     }
+    if (VX.activity && VX.activity.record) VX.activity.record("layer");
     map.dataset.earthquakes = "loading";
     button.setAttribute("aria-pressed", "true");
     VX.data.earthquakes().then(function (geojson) {
@@ -304,14 +314,6 @@
       img.src = url;
     });
   };
-  document.getElementById("theme-toggle").addEventListener("click", function () {
-    var order = ["system", "dark", "light"];
-    var current = VX.theme.preference ? VX.theme.preference() : "system";
-    var next = order[(order.indexOf(current) + 1) % order.length];
-    if (!next) next = "system";
-    VX.theme.set(next);
-    syncYou();
-  });
   if (VX.profile) VX.profile.start();
   document.getElementById("you-map-view").addEventListener("click", function () {
     var globe = document.getElementById("stage").dataset.projection !== "mercator";

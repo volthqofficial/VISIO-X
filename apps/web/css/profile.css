@@ -210,3 +210,140 @@
 .profile-list-label { font-size: 15px; font-weight: 500; }
 .profile-list-value { font-size: 14px; color: var(--profile-muted); font-weight: 550; }
 .profile-list-item:active { background: var(--profile-hover); }
+
+.glass-group {
+  margin: 0 0 14px;
+  border-radius: 22px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.06);
+  border: 0.5px solid rgba(255, 255, 255, 0.16);
+  box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.14);
+}
+:root[data-theme="light"] .glass-group {
+  background: rgba(255, 255, 255, 0.46);
+  border-color: rgba(0, 0, 0, 0.06);
+  box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.8);
+}
+.glass-copy {
+  margin: 0;
+  padding: 16px;
+  color: var(--profile-muted);
+  font-size: 15px;
+  line-height: 1.4;
+}
+.glass-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 10px 14px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--profile-text);
+  text-align: left;
+  box-shadow: none;
+}
+button.glass-row { cursor: pointer; }
+button.glass-row:active { background: var(--profile-hover); }
+.glass-row + .glass-row::before,
+.glass-row + .glass-copy::before {
+  content: "";
+  position: absolute;
+  left: 56px;
+  right: 0;
+  top: 0;
+  height: 0.5px;
+  background: rgba(255, 255, 255, 0.14);
+}
+:root[data-theme="light"] .glass-row + .glass-row::before {
+  background: rgba(0, 0, 0, 0.08);
+}
+.glass-row__text { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.glass-row__label { font-size: 16px; font-weight: 560; letter-spacing: -0.01em; }
+.glass-row__desc { font-size: 13px; color: var(--profile-faint); line-height: 1.35; }
+.glass-row__value { margin-left: auto; font-size: 15px; font-weight: 500; color: var(--profile-faint); }
+.glass-row__chevron {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+  color: var(--profile-faint);
+}
+.glass-row__chevron path,
+.glass-ico svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.glass-ico {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  color: #fff;
+}
+.glass-ico svg { width: 16px; height: 16px; }
+.glass-ico--purple { background: linear-gradient(180deg, #d8b4fe, #7c3aed); }
+.glass-ico--red { background: linear-gradient(180deg, #fda4af, #e11d48); }
+.glass-ico--grey { background: linear-gradient(180deg, #c5cad1, #6b7280); }
+.glass-ico--blue { background: linear-gradient(180deg, #7dd3fc, #0369a1); }
+.glass-ico--green { background: linear-gradient(180deg, #6ee7b7, #047857); }
+.glass-ico--orange { background: linear-gradient(180deg, #fdba74, #c2410c); }
+
+.week-card {
+  margin: 0 0 18px;
+  padding: 14px 14px 12px;
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 0.5px solid rgba(255, 255, 255, 0.16);
+}
+:root[data-theme="light"] .week-card {
+  background: rgba(255, 255, 255, 0.46);
+  border-color: rgba(0, 0, 0, 0.06);
+}
+.week-card__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.week-card__head h3 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+.week-card__count { font-size: 13px; color: var(--profile-faint); font-variant-numeric: tabular-nums; }
+.week-card__days { display: flex; align-items: flex-end; justify-content: space-between; gap: 6px; min-height: 78px; }
+.week-day { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 0; }
+.week-bar {
+  width: 8px;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.85);
+  align-self: center;
+}
+:root[data-theme="light"] .week-bar { background: rgba(18, 20, 24, 0.8); }
+.week-bar.is-flat { height: 4px; opacity: 0.35; }
+.week-day__label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--profile-faint);
+  line-height: 1;
+  min-width: 22px;
+  text-align: center;
+}
+.week-day.is-today .week-day__label {
+  color: var(--profile-text);
+  border: 1.5px solid currentColor;
+  border-radius: 999px;
+  padding: 4px 0;
+}
