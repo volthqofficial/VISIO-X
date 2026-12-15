@@ -67,6 +67,9 @@
   var stars = [];
   var starFrame = 0;
   var reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  var stableBearing = 0;
+  var stablePitch = 0;
+  var stableRoll = 0;
 
   var GLOBE_SKY = {
     "sky-color": "#000000",
@@ -139,6 +142,65 @@
     return { x: center.x, y: center.y, r: radius };
   }
 
+  function shortestAngle(next, prev) {
+    var delta = next - prev;
+    while (delta > 180) delta -= 360;
+    while (delta < -180) delta += 360;
+    return delta;
+  }
+
+  function cameraAngle() {
+    if (!map) return 0;
+    var bearing = map.getBearing() || 0;
+    var roll = map.getRoll ? map.getRoll() || 0 : 0;
+    return bearing + roll;
+  }
+
+  function orientStars() {
+    var canvas = document.getElementById("starfield");
+    if (!canvas || !map) return;
+    var angle = cameraAngle();
+    canvas.style.transform = "rotate(" + angle + "deg)";
+    canvas.dataset.bearing = String(Math.round(angle * 10) / 10);
+  }
+
+  // MapLibre's gesture end snaps a globe back to bearing 0 in one frame
+  // (bearingSnap, plus a bad sample when a finger lifts). Keep the bearing
+  // the gesture already showed. A real north reset can still easeTo over
+  // many small frames. Pitch and rotate share one update: the larger axis wins
+  // so a twist does not also tilt, and a tilt does not also spin.
+  function guardCamera(next) {
+    if (!next) return {};
+    try {
+    var proposedBearing = typeof next.bearing === "number" ? next.bearing : stableBearing;
+    var proposedPitch = typeof next.pitch === "number" ? next.pitch : stablePitch;
+    var proposedRoll = typeof next.roll === "number" ? next.roll : stableRoll;
+    var patch = {};
+    var bearingDelta = shortestAngle(proposedBearing, stableBearing);
+    var pitchDelta = proposedPitch - stablePitch;
+    if (Math.abs(bearingDelta) > 0.8 && Math.abs(pitchDelta) > 0.8) {
+      if (Math.abs(bearingDelta) >= Math.abs(pitchDelta)) patch.pitch = stablePitch;
+      else patch.bearing = stableBearing;
+    }
+    var keptBearing = patch.bearing !== undefined ? patch.bearing : proposedBearing;
+    bearingDelta = shortestAngle(keptBearing, stableBearing);
+    var snappedNorth = Math.abs(keptBearing) < 0.75 && Math.abs(stableBearing) > 4 && Math.abs(bearingDelta) > 4;
+    if (snappedNorth || Math.abs(bearingDelta) > 48) {
+      patch.bearing = stableBearing;
+      keptBearing = stableBearing;
+    }
+    var rollDelta = shortestAngle(proposedRoll, stableRoll);
+    var snappedRoll = Math.abs(proposedRoll) < 0.75 && Math.abs(stableRoll) > 4 && Math.abs(rollDelta) > 4;
+    if (snappedRoll || Math.abs(rollDelta) > 48) patch.roll = stableRoll;
+    stableBearing = keptBearing;
+    stablePitch = patch.pitch !== undefined ? patch.pitch : proposedPitch;
+    stableRoll = patch.roll !== undefined ? patch.roll : proposedRoll;
+    return patch;
+    } catch {
+      return {};
+    }
+  }
+
   function drawStars(now) {
     var canvas = document.getElementById("starfield");
     if (!canvas || canvas.hidden || !map) return;
@@ -171,6 +233,7 @@
       ctx.fill();
     }
     ctx.globalAlpha = 1;
+    orientStars();
   }
 
   function starLoop(now) {
@@ -276,6 +339,11 @@
         style: VX.data.style(),
         center: state.center,
         zoom: state.zoom,
+        bearing: 0,
+        pitch: 0,
+        bearingSnap: 0,
+        pitchWithRotate: false,
+        transformCameraUpdate: guardCamera,
         attributionControl: { compact: true },
         maplibreLogo: false,
         canvasContextAttributes: { preserveDrawingBuffer: true, alpha: true, failIfMajorPerformanceCaveat: false },
@@ -290,11 +358,26 @@
         node.removeAttribute("open");
       }
       map.on("load", function () {
+        stableBearing = map.getBearing() || 0;
+        stablePitch = map.getPitch() || 0;
+        stableRoll = map.getRoll ? map.getRoll() || 0 : 0;
         commitProjection();
         collapseAttribution();
+        orientStars();
         setReady(true);
       });
+      map.on("move", orientStars);
+      map.on("rotate", orientStars);
+      map.on("pitch", orientStars);
       map.on("resize", collapseAttribution);
+      map.on("click", function (event) {
+        if (document.body.dataset.sectionOpen === "1") return;
+        var original = event && event.originalEvent;
+        var target = original && original.target;
+        if (target && target.closest && target.closest(".marker, .maplibregl-marker")) return;
+        if (!VX.getState || VX.getState().sheet !== "EXPANDED") return;
+        if (VX.sheet && VX.sheet.collapse) VX.sheet.collapse();
+      });
       map.on("dragend", function () {
         var center = map.getCenter();
         VX.patch({

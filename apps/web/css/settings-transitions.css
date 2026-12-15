@@ -1,0 +1,96 @@
+/* settings-transitions.css — Settings enter and leave.
+ * settings.css does not animate .settings-view.
+ */
+:root {
+  --settings-leave-duration: 240ms;
+  --settings-enter-duration: 500ms;
+  --settings-transition-distance: 26%;
+  --settings-leave-distance: 12%;
+  --settings-enter-easing: cubic-bezier(0.22, 0.9, 0.28, 1);
+  --settings-leave-easing: cubic-bezier(0.4, 0, 0.6, 1);
+  --settings-child-duration: 480ms;
+}
+@keyframes settings-leave-fwd {
+  from { transform: translate3d(0, 0, 0) scale(1); opacity: 1; filter: blur(0); }
+  to { transform: translate3d(calc(var(--settings-leave-distance) * -1), 0, 0) scale(0.985); opacity: 0; filter: blur(6px); }
+}
+@keyframes settings-leave-back {
+  from { transform: translate3d(0, 0, 0) scale(1); opacity: 1; filter: blur(0); }
+  to { transform: translate3d(var(--settings-leave-distance), 0, 0) scale(0.985); opacity: 0; filter: blur(6px); }
+}
+@keyframes settings-enter-fwd {
+  from { transform: translate3d(var(--settings-transition-distance), 0, 0) scale(0.985); opacity: 0; filter: blur(10px); }
+  to { transform: translate3d(0, 0, 0) scale(1); opacity: 1; filter: blur(0); }
+}
+@keyframes settings-enter-back {
+  from { transform: translate3d(calc(var(--settings-transition-distance) * -1), 0, 0) scale(0.985); opacity: 0; filter: blur(10px); }
+  to { transform: translate3d(0, 0, 0) scale(1); opacity: 1; filter: blur(0); }
+}
+@keyframes settings-child-in {
+  from { transform: translate3d(0, 14px, 0); opacity: 0; }
+  to { transform: translate3d(0, 0, 0); opacity: 1; }
+}
+.settings-view.is-leave,
+.settings-view.is-enter-fwd,
+.settings-view.is-enter-back,
+.settings-view.is-exit {
+  animation-fill-mode: both;
+  animation-iteration-count: 1;
+  will-change: transform, opacity, filter;
+}
+.settings-view.is-leave,
+.settings-view.is-exit {
+  animation-duration: var(--settings-leave-duration);
+  animation-timing-function: var(--settings-leave-easing);
+  pointer-events: none;
+}
+.settings-view.is-leave,
+.settings-view.is-leave[data-settings-dir="fwd"] { animation-name: settings-leave-fwd; }
+.settings-view.is-exit,
+.settings-view.is-leave[data-settings-dir="back"] { animation-name: settings-leave-back; }
+.settings-view.is-enter-fwd,
+.settings-view.is-enter-back {
+  animation-duration: var(--settings-enter-duration);
+  animation-timing-function: var(--settings-enter-easing);
+}
+.settings-view.is-enter-fwd { animation-name: settings-enter-fwd; }
+.settings-view.is-enter-back { animation-name: settings-enter-back; }
+.settings-view.is-enter-fwd .settings-header,
+.settings-view.is-enter-back .settings-header {
+  animation: settings-child-in var(--settings-child-duration) var(--settings-enter-easing) both;
+  animation-delay: 30ms;
+}
+.settings-view.is-enter-fwd .settings-group:nth-of-type(1),
+.settings-view.is-enter-back .settings-group:nth-of-type(1) { animation: settings-child-in var(--settings-child-duration) var(--settings-enter-easing) both; animation-delay: 70ms; }
+.settings-view.is-enter-fwd .settings-group:nth-of-type(2),
+.settings-view.is-enter-back .settings-group:nth-of-type(2) { animation: settings-child-in var(--settings-child-duration) var(--settings-enter-easing) both; animation-delay: 115ms; }
+.settings-view.is-enter-fwd .settings-group:nth-of-type(3),
+.settings-view.is-enter-back .settings-group:nth-of-type(3) { animation: settings-child-in var(--settings-child-duration) var(--settings-enter-easing) both; animation-delay: 160ms; }
+.settings-view.is-enter-fwd .settings-group:nth-of-type(4),
+.settings-view.is-enter-back .settings-group:nth-of-type(4) { animation: settings-child-in var(--settings-child-duration) var(--settings-enter-easing) both; animation-delay: 205ms; }
+@media (prefers-reduced-motion: reduce) {
+  .settings-view.is-leave,
+  .settings-view.is-enter-fwd,
+  .settings-view.is-enter-back,
+  .settings-view.is-exit,
+  .settings-view.is-enter-fwd .settings-header,
+  .settings-view.is-enter-back .settings-header,
+  .settings-view.is-enter-fwd .settings-group,
+  .settings-view.is-enter-back .settings-group {
+    animation: none !important;
+    transform: none !important;
+    opacity: 1 !important;
+    filter: none !important;
+  }
+}
+html[data-motion="off"] .settings-view.is-leave,
+html[data-motion="off"] .settings-view.is-enter-fwd,
+html[data-motion="off"] .settings-view.is-enter-back,
+html[data-motion="off"] .settings-view.is-exit,
+html[data-motion="off"] .settings-view .settings-header,
+html[data-motion="off"] .settings-view .settings-group {
+  animation: none !important;
+  transform: none !important;
+  opacity: 1 !important;
+  filter: none !important;
+}

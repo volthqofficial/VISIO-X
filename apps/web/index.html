@@ -23,25 +23,10 @@
     <link rel="stylesheet" href="./css/discovery.css" />
     <!-- RESPONSIVE -->
     <link rel="stylesheet" href="./css/responsive.css" />
-    <script>
-      (function () {
-        var theme = "dark";
-        var source = "system";
-        try {
-          var saved = localStorage.getItem("visiox-theme");
-          if (saved === "light" || saved === "dark") {
-            theme = saved;
-            source = "saved";
-          } else if (window.matchMedia("(prefers-color-scheme: light)").matches) {
-            theme = "light";
-          }
-        } catch (error) {
-          theme = "dark";
-        }
-        document.documentElement.setAttribute("data-theme", theme);
-        document.documentElement.setAttribute("data-theme-source", source);
-      })();
-    </script>
+    <link rel="stylesheet" href="./css/settings.css" />
+    <link rel="stylesheet" href="./css/settings-transitions.css" />
+    <script src="./js/settings-store.js"></script>
+    <script src="./js/settings-appearance.js"></script>
   </head>
   <body class="app app-shell" data-view="MAP" data-section-open="0">
     <a class="skip" href="#main">Skip to content</a>
@@ -49,8 +34,11 @@
     <main id="main" class="shell" data-layout="phone">
       <aside class="panel" id="panel" aria-label="Context"></aside>
       <div class="stage" id="stage" data-stars="on" data-projection="globe">
-        <canvas id="starfield" data-testid="starfield" aria-hidden="true"></canvas>
-        <div id="map" class="map" data-testid="map" data-permission="UNKNOWN" data-map-mode="GLOBAL" data-discovery="GLOBAL" data-map-center="0.0000,20.0000" data-map-zoom="1.50" data-map-ready="false" data-earthquakes="off" data-projection="globe" role="application" aria-label="World map"></div>
+        <div id="map-scene" class="map-scene">
+          <canvas id="starfield" data-testid="starfield" aria-hidden="true"></canvas>
+          <div id="map" class="map" data-testid="map" data-permission="UNKNOWN" data-map-mode="GLOBAL" data-discovery="GLOBAL" data-map-center="0.0000,20.0000" data-map-zoom="1.50" data-map-ready="false" data-earthquakes="off" data-projection="globe" role="application" aria-label="World map"></div>
+        </div>
+        <div id="map-dim" class="map-dim" aria-hidden="true"></div>
         <div class="vx-search-wrap" id="top-search">
           <form class="vx-search" id="search-form" role="search">
             <span class="vx-search__icon" aria-hidden="true">
@@ -130,66 +118,96 @@
             </button>
           </nav>
         </section>
-        <div id="section-host" class="section-host vx-pop" hidden>
+        <div id="section-host" class="section-host" hidden>
           <button type="button" class="vx-close" id="section-close" aria-label="Close">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"></path></svg>
           </button>
           <section class="view" data-view-section="marketplace" id="view-marketplace" data-testid="marketplace" hidden>
             <h2>Marketplace</h2>
-            <p>No marketplace is connected. Listings are not invented here.</p>
+            <div class="glass-group">
+              <p class="glass-copy">No marketplace is connected. Listings are not invented here.</p>
+            </div>
           </section>
           <section class="view" data-view-section="services" id="view-services" data-testid="services" hidden>
             <h2>Services</h2>
-            <p>No service provider is connected.</p>
+            <div class="glass-group">
+              <p class="glass-copy">No service provider is connected.</p>
+            </div>
           </section>
           <section class="view profile-view" data-view-section="you" id="view-you" data-testid="you" hidden>
-            <div class="profile-header">
-              <button type="button" class="profile-avatar" id="profile-avatar-btn" aria-label="Change photo">
-                <span class="profile-avatar-ring" data-testid="you-hero-avatar">
-                  <span class="profile-avatar-inner">
-                    <img id="you-hero-img" alt="" hidden />
-                    <span class="vx-avatar__fallback" aria-hidden="true"></span>
+            <div id="you-profile">
+              <div class="profile-header">
+                <button type="button" class="profile-avatar" id="profile-avatar-btn" aria-label="Change photo">
+                  <span class="profile-avatar-ring" data-testid="you-hero-avatar">
+                    <span class="profile-avatar-inner">
+                      <img id="you-hero-img" alt="" hidden />
+                      <span class="vx-avatar__fallback" aria-hidden="true"></span>
+                    </span>
                   </span>
-                </span>
-                <span class="profile-avatar-edit" aria-hidden="true">
-                  <svg viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
-                </span>
-              </button>
-              <input type="text" class="profile-name-input" id="profile-name-input" value="Guest" maxlength="40" placeholder="Guest" aria-label="Your name" autocomplete="off" />
-              <p class="profile-meta" id="profile-member">Member since</p>
-            </div>
-            <button type="button" class="account-center-card" id="account-center-btn">
-              <svg class="account-center-glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 8C3.5 8 2 10 2 12s1.5 4 4.5 4c4 0 5.5-8 11-8 3 0 4.5 2 4.5 4s-1.5 4-4.5 4c-5.5 0-7-8-11-8z"></path></svg>
-              <span class="account-center-body">
-                <span class="account-center-title">VIREO-X Account Center</span>
-                <span class="account-center-desc">Sign-in, security, and sync are not connected on this device.</span>
-              </span>
-              <svg class="account-center-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
-            </button>
-            <p id="account-soon" class="account-soon" hidden>Coming soon</p>
-            <div class="profile-section">
-              <div class="profile-section-header"><h3>More from VIREO-X</h3></div>
-              <p class="profile-coming">Coming soon…</p>
-            </div>
-            <div class="profile-section">
-              <div class="profile-section-header"><h3>Settings</h3></div>
-              <div class="profile-list">
-                <button type="button" class="profile-list-item" id="theme-toggle">
-                  <span class="profile-list-label">Appearance</span>
-                  <span class="profile-list-value" id="appearance-value">System</span>
+                  <span class="profile-avatar-edit" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
+                  </span>
                 </button>
-                <button type="button" class="profile-list-item" id="you-map-view" role="switch" aria-labelledby="map-view-label" aria-checked="true">
-                  <span class="profile-list-label" id="map-view-label">Map view</span>
-                  <span class="profile-list-value" id="map-view-value">Globe</span>
-                </button>
-                <div class="profile-list-item profile-list-static">
-                  <span class="profile-list-label">Location</span>
-                  <strong class="profile-list-value" id="permission-state" data-testid="permission-state">UNKNOWN</strong>
+                <input type="text" class="profile-name-input" id="profile-name-input" value="Guest" maxlength="40" placeholder="Guest" aria-label="Your name" autocomplete="off" />
+                <p class="profile-meta" id="profile-member">Member since</p>
+              </div>
+              <section class="week-card" data-testid="this-week" aria-label="This week">
+                <div class="week-card__head">
+                  <h3>THIS WEEK</h3>
+                  <span class="week-card__count" id="week-count" data-testid="week-count">0 actions</span>
                 </div>
-                <button type="button" class="profile-list-item" id="location-rerequest" data-testid="location-rerequest">Request location access</button>
-                <button type="button" class="profile-list-item" id="reset-sheet">Reset sheet</button>
+                <div class="week-card__days" id="week-days"></div>
+              </section>
+              <div class="glass-group">
+                <button type="button" class="glass-row" id="account-center-btn">
+                  <span class="glass-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.2"></circle><path d="M6 19c1.2-2.4 3-3.6 6-3.6s4.8 1.2 6 3.6"></path></svg></span>
+                  <span class="glass-row__text">
+                    <span class="glass-row__label">VIREO-X Account Center</span>
+                    <span class="glass-row__desc">Sign-in, security, and sync are not connected on this device.</span>
+                  </span>
+                  <svg class="glass-row__chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
+                </button>
+              </div>
+              <p id="account-soon" class="account-soon" hidden>Coming soon</p>
+              <div class="glass-group">
+                <div class="glass-row">
+                  <span class="glass-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.6"></rect><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6"></rect><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6"></rect><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6"></rect></svg></span>
+                  <span class="glass-row__text">
+                    <span class="glass-row__label">More from VIREO-X</span>
+                    <span class="glass-row__desc">Coming soon…</span>
+                  </span>
+                </div>
+              </div>
+              <div class="glass-group">
+                <button type="button" class="glass-row" id="you-map-view" role="switch" aria-labelledby="map-view-label" aria-checked="true">
+                  <span class="glass-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"></circle><path d="M12 4v16M4 12h16"></path></svg></span>
+                  <span class="glass-row__label" id="map-view-label">Map view</span>
+                  <span class="glass-row__value" id="map-view-value">Globe</span>
+                  <svg class="glass-row__chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
+                </button>
+                <div class="glass-row">
+                  <span class="glass-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11z"></path><circle cx="12" cy="10" r="2.2"></circle></svg></span>
+                  <span class="glass-row__label">Location</span>
+                  <strong class="glass-row__value" id="permission-state" data-testid="permission-state">UNKNOWN</strong>
+                </div>
+                <button type="button" class="glass-row" id="location-rerequest" data-testid="location-rerequest">
+                  <span class="glass-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21"></path></svg></span>
+                  <span class="glass-row__label">Request location access</span>
+                  <svg class="glass-row__chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
+                </button>
+                <button type="button" class="glass-row" id="reset-sheet">
+                  <span class="glass-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.3-5.6"></path><path d="M4 4v5h5"></path></svg></span>
+                  <span class="glass-row__label">Reset sheet</span>
+                  <svg class="glass-row__chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
+                </button>
+                <button type="button" class="glass-row" id="open-settings" data-testid="open-settings">
+                  <span class="glass-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M12 3.5v2.2M12 18.3v2.2M3.5 12h2.2M18.3 12h2.2M5.8 5.8l1.6 1.6M16.6 16.6l1.6 1.6M18.2 5.8l-1.6 1.6M7.4 16.6l-1.6 1.6"></path></svg></span>
+                  <span class="glass-row__label">Settings</span>
+                  <svg class="glass-row__chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
+                </button>
               </div>
             </div>
+            <div id="you-settings" hidden></div>
           </section>
         </div>
         <div class="permission-prompt vx-glass vx-pop" id="location-prompt" data-testid="location-prompt" role="dialog" aria-labelledby="location-title">
@@ -222,6 +240,11 @@
     <!-- NAVIGATION -->
     <script src="./js/navigation.js"></script>
     <script src="./js/profile.js"></script>
+    <script src="./js/settings-i18n.js"></script>
+    <script src="./js/settings-registry.js"></script>
+    <script src="./js/settings-data.js"></script>
+    <script src="./js/settings-transitions.js"></script>
+    <script src="./js/settings-view.js"></script>
     <!-- API/DATA -->
     <script src="./js/data.js"></script>
     <!-- APPLICATION ENTRY POINT -->

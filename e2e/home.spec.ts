@@ -330,8 +330,8 @@ test("round 4 sections, feed, and layers motion", async ({ page }) => {
   await page.getByTestId("nav-YOU").click();
   await expect(page.locator("#profile-name-input")).toHaveValue("Guest");
   await expect(page.getByText(/Member since/)).toBeVisible();
-  await expect(page.locator("#appearance-value")).toHaveText("System");
-  await expect(page.getByRole("button", { name: "Appearance" })).toBeVisible();
+  await expect(page.getByTestId("this-week")).toBeVisible();
+  await expect(page.getByTestId("this-week")).toContainText("THIS WEEK");
   await expect(page.getByRole("switch", { name: "Map view" })).toBeVisible();
   const hero = await page.getByTestId("you-hero-avatar").boundingBox();
   expect(hero && hero.width).toBeGreaterThan(80);
