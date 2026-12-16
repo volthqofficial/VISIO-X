@@ -31,7 +31,7 @@
     var metaText = document.createElement("span");
     metaText.textContent = item.category + " · " + item.country_name;
     meta.appendChild(metaText);
-    meta.appendChild(mockLabel());
+    if (!item.provenance || item.provenance.is_mock !== false) meta.appendChild(mockLabel());
     body.appendChild(word);
     body.appendChild(meta);
     button.appendChild(body);
@@ -82,10 +82,12 @@
     name.className = "explore-card__name";
     name.textContent = item.name;
     button.appendChild(name);
-    var rating = document.createElement("span");
-    rating.className = "explore-card__line";
-    rating.textContent = item.rating + " rating";
-    button.appendChild(rating);
+    if (item.rating) {
+      var rating = document.createElement("span");
+      rating.className = "explore-card__line";
+      rating.textContent = item.rating + " rating";
+      button.appendChild(rating);
+    }
     var meta = document.createElement("span");
     meta.className = "explore-card__line";
     meta.textContent = item.category + " · " + item.price;
@@ -134,6 +136,34 @@
       feed.appendChild(block);
     });
     exploreBuilt = true;
+    feed.dataset.live = "0";
+  }
+
+  function setMockTag(show) {
+    var tag = document.getElementById("sheet-mock");
+    if (!tag) return;
+    tag.hidden = !show;
+    tag.style.display = show ? "" : "none";
+  }
+
+  function syncMockTag(state) {
+    var feed = document.getElementById("discovery-feed");
+    if (!feed) return;
+    var searching = state.query && state.query.trim().length >= 1 && state.discovery !== "GLOBAL" && state.discovery !== "LOCAL";
+    if (searching) {
+      setMockTag(!(state.results.length > 0 && state.results.every(function (item) {
+        return item.provenance && item.provenance.is_mock === false;
+      })));
+      return;
+    }
+    if (state.selectedId && VX.data && VX.data.place) {
+      var selected = VX.data.place(state.selectedId);
+      if (selected && selected.provenance && selected.provenance.is_mock === false) {
+        setMockTag(false);
+        return;
+      }
+    }
+    setMockTag(feed.dataset.live !== "1");
   }
 
   function setOpen(open) {
@@ -178,7 +208,7 @@
       var placeTitle = document.createElement("h2");
       placeTitle.textContent = selected.title;
       header.appendChild(placeTitle);
-      header.appendChild(mockLabel());
+      if (!selected.provenance || selected.provenance.is_mock !== false) header.appendChild(mockLabel());
       detail.appendChild(header);
       var summary = document.createElement("p");
       summary.textContent = selected.summary;
@@ -187,6 +217,7 @@
       meta.textContent = selected.country_name + " · " + selected.provenance.attribution;
       detail.appendChild(meta);
     }
+    syncMockTag(state);
   }
 
   VX.search = {
@@ -196,6 +227,8 @@
       var feed = document.getElementById("discovery-feed");
       if (!feed || !cards || !cards.length) return;
       exploreBuilt = true;
+      feed.dataset.live = "1";
+      setMockTag(false);
       feed.innerHTML = "";
       var block = document.createElement("section");
       block.className = "explore-section";

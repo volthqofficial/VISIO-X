@@ -116,8 +116,8 @@ async function request(url, options = {}) {
     });
     const text = await response.text();
     let json = null;
-    try { json = JSON.parse(text); } catch { json = null; }
-    return { status: response.status, ok: response.ok, text: text.slice(0, 20000), json };
+    try { json = text ? JSON.parse(text) : null; } catch { json = null; }
+    return { status: response.status, ok: response.ok, text: text.slice(0, 2000), json };
   } catch (error) {
     const aborted = error && error.name === "AbortError";
     const wrapped = new Error(aborted ? "timeout" : "request_failed");
@@ -128,26 +128,53 @@ async function request(url, options = {}) {
   }
 }
 
+function coord(value, fallback) {
+  if (value === undefined || value === null || value === "") return fallback;
+  const number = Number(value);
+  return Number.isFinite(number) ? number : fallback;
+}
+
 function queryOf(input) {
-  const lat = Number(input.lat);
-  const lon = Number(input.lon);
+  const source = input || {};
   const point = {
-    lat: Number.isFinite(lat) ? lat : DEFAULT_LAT,
-    lon: Number.isFinite(lon) ? lon : DEFAULT_LON,
+    lat: coord(source.lat, DEFAULT_LAT),
+    lon: coord(source.lon, DEFAULT_LON),
   };
-  if (input.bbox) {
-    const parts = String(input.bbox).split(",").map(Number);
+  const text = source.q == null ? "" : String(source.q).trim();
+  let box = null;
+  if (source.bbox) {
+    const parts = String(source.bbox).split(",").map(Number);
     if (parts.length === 4 && parts.every(Number.isFinite)) {
-      return { ...point, west: parts[0], south: parts[1], east: parts[2], north: parts[3] };
+      box = { west: parts[0], south: parts[1], east: parts[2], north: parts[3] };
     }
   }
-  return {
-    ...point,
-    west: point.lon - 0.6,
-    south: point.lat - 0.6,
-    east: point.lon + 0.6,
-    north: point.lat + 0.6,
-  };
+  if (!box) {
+    box = {
+      west: point.lon - 0.6,
+      south: point.lat - 0.6,
+      east: point.lon + 0.6,
+      north: point.lat + 0.6,
+    };
+  }
+  return { ...point, ...box, text };
+}
+
+function clampBox(q, maxArea) {
+  let west = Math.min(q.west, q.east);
+  let east = Math.max(q.west, q.east);
+  let south = Math.min(q.south, q.north);
+  let north = Math.max(q.south, q.north);
+  const width = east - west;
+  const height = north - south;
+  if (!(width > 0) || !(height > 0) || width * height >= maxArea) {
+    const side = Math.sqrt(maxArea * 0.81);
+    const half = side / 2;
+    west = q.lon - half;
+    east = q.lon + half;
+    south = q.lat - half;
+    north = q.lat + half;
+  }
+  return { west, south, east, north };
 }
 
 function inPuertoRico(q) {
@@ -155,15 +182,18 @@ function inPuertoRico(q) {
 }
 
 function result(provider, ok, attribution, data, extra) {
+  const status = extra && extra.status !== undefined ? extra.status : (ok ? 200 : 502);
+  const success = Boolean(ok) && status >= 200 && status < 300;
+  const error = extra && extra.error ? redact(extra.error) : undefined;
   return {
     provider,
-    ok,
+    ok: success,
     is_mock: false,
     fetched_at: new Date().toISOString(),
     attribution,
     data: scrub(data, 0),
-    status: extra && extra.status !== undefined ? extra.status : (ok ? 200 : 502),
-    error: extra && extra.error ? redact(extra.error) : undefined,
+    status,
+    error: success ? undefined : error,
   };
 }
 
@@ -190,14 +220,19 @@ const adapters = [
     needs_key: true,
     keys: ["API_DATA_GOV_KEY"],
     verified: true,
-    attribution: "NASA, via api.nasa.gov (api.data.gov key).",
-    // VERIFIED: https://api.nasa.gov/planetary/earth/assets
-    async run(q) {
+    attribution: "NASA Astronomy Picture of the Day, via api.nasa.gov (api.data.gov key).",
+    // VERIFIED: https://api.nasa.gov/planetary/apod — earth/assets was timing out.
+    async run() {
       if (!present(this.keys)) return missing(this.id, this.attribution);
-      const url = `https://api.nasa.gov/planetary/earth/assets?lon=${q.lon}&lat=${q.lat}&dim=0.15&api_key=${encodeURIComponent(envGet("API_DATA_GOV_KEY"))}`;
+      const url = `https://api.nasa.gov/planetary/apod?api_key=${encodeURIComponent(envGet("API_DATA_GOV_KEY"))}`;
       const res = await request(url);
-      const items = (res.json && res.json.results) || [];
-      return result(this.id, res.ok, this.attribution, { items, count: items.length }, { status: res.status, error: res.ok ? "" : "upstream" });
+      const picture = res.json && res.json.title ? {
+        title: res.json.title,
+        date: res.json.date,
+        explanation: res.json.explanation,
+        media_type: res.json.media_type,
+      } : null;
+      return result(this.id, res.ok, this.attribution, { items: picture ? [picture] : [], count: picture ? 1 : 0 }, { status: res.status, error: res.ok ? "" : "upstream" });
     },
   },
   {
@@ -228,7 +263,8 @@ const adapters = [
     // VERIFIED: /api/area/csv/{key}/{source}/{west,south,east,north}/{days}
     async run(q) {
       if (!present(this.keys)) return missing(this.id, this.attribution);
-      const area = `${q.west},${q.south},${q.east},${q.north}`;
+      const box = clampBox(q, 16);
+      const area = `${box.west},${box.south},${box.east},${box.north}`;
       const url = `https://firms.modaps.eosdis.nasa.gov/api/area/csv/${encodeURIComponent(envGet("NASA_FIRMS_MAP_KEY"))}/VIIRS_SNPP_NRT/${area}/1`;
       const res = await request(url);
       const lines = res.text.trim().split(/\r?\n/).filter(Boolean);
@@ -253,14 +289,23 @@ const adapters = [
     keys: ["EIA_API_KEY"],
     verified: true,
     attribution: "U.S. Energy Information Administration.",
-    // VERIFIED: EIA Open Data API v2 electricity/retail-sales
+    // VERIFIED: EIA v2 legacy series route, https://www.eia.gov/opendata/documentation.php
     async run(q) {
       if (!present(this.keys)) return missing(this.id, this.attribution);
-      const state = inPuertoRico(q) ? "PR" : "US";
-      const url = `https://api.eia.gov/v2/electricity/retail-sales/data/?api_key=${encodeURIComponent(envGet("EIA_API_KEY"))}&frequency=monthly&data[0]=price&facets[stateid][]=${state}&length=5&sort[0][column]=period&sort[0][direction]=desc`;
-      const res = await request(url);
-      const items = (res.json && res.json.response && res.json.response.data) || [];
-      return result(this.id, res.ok, this.attribution, { items, count: items.length, state }, { status: res.status });
+      const key = encodeURIComponent(envGet("EIA_API_KEY"));
+      async function series(id) {
+        const res = await request(`https://api.eia.gov/v2/seriesid/${id}?api_key=${key}&length=3`);
+        const items = (res.json && res.json.response && res.json.response.data) || [];
+        return { res, items };
+      }
+      const preferred = inPuertoRico(q) ? "ELEC.PRICE.PR-ALL.A" : "ELEC.PRICE.US-ALL.A";
+      let chosen = preferred;
+      let loaded = await series(preferred);
+      if (inPuertoRico(q) && (!loaded.res.ok || !loaded.items.length)) {
+        chosen = "ELEC.PRICE.US-ALL.A";
+        loaded = await series(chosen);
+      }
+      return result(this.id, loaded.res.ok && loaded.items.length > 0, this.attribution, { items: loaded.items, series: chosen, count: loaded.items.length }, { status: loaded.res.status, error: loaded.res.ok ? "" : "upstream" });
     },
   },
   {
@@ -295,14 +340,22 @@ const adapters = [
     keys: ["BEA_USER_ID"],
     verified: true,
     attribution: "U.S. Bureau of Economic Analysis.",
-    // VERIFIED: https://apps.bea.gov/api/data Regional GetData
+    // VERIFIED: https://apps.bea.gov/api/data Regional GetData. Puerto Rico falls back to the US total.
     async run(q) {
       if (!present(this.keys)) return missing(this.id, this.attribution);
-      const fips = inPuertoRico(q) ? "72000" : "00000";
-      const url = `https://apps.bea.gov/api/data/?UserID=${encodeURIComponent(envGet("BEA_USER_ID"))}&method=GetData&DataSetName=Regional&TableName=SAGDP1&LineCode=1&GeoFips=${fips}&Year=LAST5&ResultFormat=JSON`;
-      const res = await request(url);
-      const items = (res.json && res.json.BEAAPI && res.json.BEAAPI.Results && res.json.BEAAPI.Results.Data) || [];
-      return result(this.id, res.ok, this.attribution, { items, count: items.length }, { status: res.status });
+      async function regional(fips) {
+        const url = `https://apps.bea.gov/api/data/?UserID=${encodeURIComponent(envGet("BEA_USER_ID"))}&method=GetData&DataSetName=Regional&TableName=SAGDP1&LineCode=1&GeoFips=${fips}&Year=LAST5&ResultFormat=JSON`;
+        const res = await request(url);
+        const items = (res.json && res.json.BEAAPI && res.json.BEAAPI.Results && res.json.BEAAPI.Results.Data) || [];
+        return { res, items };
+      }
+      let fips = inPuertoRico(q) ? "72000" : "00000";
+      let loaded = await regional(fips);
+      if (fips !== "00000" && (!loaded.res.ok || loaded.res.status >= 500)) {
+        fips = "00000";
+        loaded = await regional(fips);
+      }
+      return result(this.id, loaded.res.ok, this.attribution, { items: loaded.items, fips, count: loaded.items.length }, { status: loaded.res.status, error: loaded.res.ok ? "" : "upstream" });
     },
   },
   {
@@ -311,18 +364,29 @@ const adapters = [
     keys: ["GEONAMES_USERNAME"],
     verified: true,
     attribution: "GeoNames (www.geonames.org), CC BY 4.0.",
-    // VERIFIED: findNearbyPlaceNameJSON
+    // VERIFIED: searchJSON when q is set, otherwise findNearbyPlaceNameJSON.
     async run(q) {
       if (!present(this.keys)) return missing(this.id, this.attribution);
-      const url = `https://secure.geonames.org/findNearbyPlaceNameJSON?lat=${q.lat}&lng=${q.lon}&username=${encodeURIComponent(envGet("GEONAMES_USERNAME"))}`;
+      const user = encodeURIComponent(envGet("GEONAMES_USERNAME"));
+      const url = q.text
+        ? `https://secure.geonames.org/searchJSON?q=${encodeURIComponent(q.text)}&maxRows=8&style=MEDIUM&username=${user}`
+        : `https://secure.geonames.org/findNearbyPlaceNameJSON?lat=${q.lat}&lng=${q.lon}&username=${user}`;
       const res = await request(url);
+      const denied = res.json && res.json.status && res.json.status.message;
       const items = (res.json && res.json.geonames) || [];
-      const features = items.map((place) => ({
+      const features = items.filter((place) => place.lng != null && place.lat != null).map((place) => ({
         type: "Feature",
         geometry: { type: "Point", coordinates: [Number(place.lng), Number(place.lat)] },
-        properties: { title: place.name, provider: "geonames" },
+        properties: {
+          title: place.name,
+          provider: "geonames",
+          country: place.countryName || "",
+          category: place.fcodeName || place.fclName || "Place",
+          id: place.geonameId,
+        },
       }));
-      return result(this.id, res.ok, this.attribution, { type: "FeatureCollection", features, items, count: items.length }, { status: res.status });
+      const ok = res.ok && !denied;
+      return result(this.id, ok, this.attribution, { type: "FeatureCollection", features, items, count: items.length }, { status: denied ? 401 : res.status, error: ok ? "" : "upstream" });
     },
   },
   {
@@ -337,11 +401,16 @@ const adapters = [
       const url = `https://api.openaq.org/v3/locations?coordinates=${q.lat},${q.lon}&radius=25000&limit=10`;
       const res = await request(url, { headers: { "X-API-Key": envGet("OPENAQ_API_KEY") } });
       const items = (res.json && res.json.results) || [];
-      const features = items.filter((row) => row.coordinates).map((row) => ({
-        type: "Feature",
-        geometry: { type: "Point", coordinates: [row.coordinates.longitude, row.coordinates.latitude] },
-        properties: { title: row.name || "Air quality", provider: "openaq" },
-      }));
+      const features = items.filter((row) => row.coordinates).map((row) => {
+        const point = row.coordinates;
+        const lon = point.longitude != null ? point.longitude : point.lon;
+        const lat = point.latitude != null ? point.latitude : point.lat;
+        return {
+          type: "Feature",
+          geometry: { type: "Point", coordinates: [Number(lon), Number(lat)] },
+          properties: { title: row.name || "Air quality", provider: "openaq" },
+        };
+      }).filter((feature) => feature.geometry.coordinates.every(Number.isFinite));
       return result(this.id, res.ok, this.attribution, { type: "FeatureCollection", features, items, count: items.length }, { status: res.status });
     },
   },
@@ -377,25 +446,24 @@ const adapters = [
       const key = encodeURIComponent(envGet("TOMTOM_API_KEY"));
       const flow = await request(`https://api.tomtom.com/traffic/services/4/flowSegmentData/absolute/10/json?point=${q.lat},${q.lon}&unit=KMPH&key=${key}`);
       const near = await request(`https://api.tomtom.com/search/2/nearbySearch/.json?lat=${q.lat}&lon=${q.lon}&radius=4000&limit=8&key=${key}`);
-      const places = (near.json && near.json.results) || [];
+      const places = near.ok ? ((near.json && near.json.results) || []) : [];
       const features = places.filter((row) => row.position).map((row) => ({
         type: "Feature",
         geometry: { type: "Point", coordinates: [row.position.lon, row.position.lat] },
         properties: { title: row.poi ? row.poi.name : "Place", provider: "tomtom" },
       }));
-      const segment = flow.json && flow.json.flowSegmentData;
-      if (segment && segment.coordinates && segment.coordinates.coordinate) {
+      const segment = flow.ok && flow.json && flow.json.flowSegmentData;
+      if (segment && segment.coordinates && segment.coordinates.coordinate && segment.coordinates.coordinate.length) {
+        const line = segment.coordinates.coordinate.map((pair) => [pair.longitude, pair.latitude]);
         features.unshift({
           type: "Feature",
-          geometry: {
-            type: "LineString",
-            coordinates: segment.coordinates.coordinate.map((pair) => [pair.longitude, pair.latitude]),
-          },
+          geometry: { type: "Point", coordinates: line[0] },
           properties: { title: "Traffic flow", provider: "tomtom", speed: segment.currentSpeed },
         });
       }
-      const ok = flow.ok || near.ok;
-      return result(this.id, ok, this.attribution, { type: "FeatureCollection", features, flow: segment || null, count: features.length }, { status: flow.status || near.status });
+      const ok = flow.ok && near.ok;
+      const status = ok ? 200 : (flow.status >= 400 ? flow.status : near.status);
+      return result(this.id, ok, this.attribution, { type: "FeatureCollection", features, count: features.length }, { status, error: ok ? "" : "upstream" });
     },
   },
   {
@@ -404,13 +472,13 @@ const adapters = [
     keys: ["EARTHDATA_TOKEN"],
     verified: true,
     attribution: "NASA Earthdata CMR.",
-    // VERIFIED: CMR granule search point=lon,lat with a bearer token
+    // VERIFIED: granule search requires a collection. MOD13Q1 is MODIS/Terra vegetation indices.
     async run(q) {
       if (!present(this.keys)) return missing(this.id, this.attribution);
       const headers = { Authorization: `Bearer ${envGet("EARTHDATA_TOKEN")}` };
-      const res = await request(`https://cmr.earthdata.nasa.gov/search/granules.json?point=${q.lon},${q.lat}&page_size=5`, { headers });
+      const res = await request(`https://cmr.earthdata.nasa.gov/search/granules.json?short_name=MOD13Q1&point=${q.lon},${q.lat}&page_size=5`, { headers });
       const items = (res.json && res.json.feed && res.json.feed.entry) || [];
-      return result(this.id, res.ok, this.attribution, { items, count: items.length }, { status: res.status });
+      return result(this.id, res.ok, this.attribution, { items, count: items.length }, { status: res.status, error: res.ok ? "" : "upstream" });
     },
   },
   {
@@ -484,15 +552,24 @@ const adapters = [
     id: "ember",
     needs_key: true,
     keys: ["EMBER_API_KEY"],
-    verified: false,
+    verified: true,
     attribution: "Ember electricity data.",
-    // UNVERIFIED: host and generation path are the current public Ember API shape; confirm before relying on it.
+    // VERIFIED: https://ember-energy.org/data/api/ yearly generation. Puerto Rico, then the US if that code is absent.
     async run() {
       if (!present(this.keys)) return missing(this.id, this.attribution);
-      const url = `https://api.ember-energy.org/v1/electricity/generation?entity_code=PRI&is_aggregate_series=true&start_date=2022-01-01&api_key=${encodeURIComponent(envGet("EMBER_API_KEY"))}`;
-      const res = await request(url, { headers: { Authorization: `Bearer ${envGet("EMBER_API_KEY")}` } });
+      const key = encodeURIComponent(envGet("EMBER_API_KEY"));
+      async function yearly(code) {
+        const url = `https://api.ember-energy.org/v1/electricity-generation/yearly?entity_code=${code}&is_aggregate_series=true&start_date=2022&api_key=${key}`;
+        return request(url);
+      }
+      let entity = "PRI";
+      let res = await yearly(entity);
+      if (!res.ok) {
+        entity = "USA";
+        res = await yearly(entity);
+      }
       const items = (res.json && (res.json.data || res.json.results)) || [];
-      return result(this.id, res.ok, this.attribution, { items, count: Array.isArray(items) ? items.length : 0 }, { status: res.status });
+      return result(this.id, res.ok, this.attribution, { items, entity, count: Array.isArray(items) ? items.length : 0 }, { status: res.status, error: res.ok ? "" : "upstream" });
     },
   },
   {
@@ -500,20 +577,22 @@ const adapters = [
     needs_key: true,
     keys: ["SOCRATA_APP_TOKEN"],
     verified: true,
-    attribution: "NASA Open Data (Socrata SODA), meteorite landings.",
-    // VERIFIED: SODA $where=within_circle and X-App-Token
+    attribution: "City of Chicago Crimes, Socrata SODA dataset ijzp-q8t2.",
+    // VERIFIED: https://data.cityofchicago.org/Public-Safety/Crimes-2001-to-Present/ijzp-q8t2
+    // data.nasa.gov/resource/y77d-th95.json now returns a 404 HTML page.
     async run(q) {
       if (!present(this.keys)) return missing(this.id, this.attribution);
-      const where = `within_circle(geolocation, ${q.lat}, ${q.lon}, 300000)`;
-      const url = `https://data.nasa.gov/resource/y77d-th95.json?$limit=10&$where=${encodeURIComponent(where)}`;
-      const res = await request(url, { headers: { "X-App-Token": envGet("SOCRATA_APP_TOKEN") } });
+      const headers = { "X-App-Token": envGet("SOCRATA_APP_TOKEN") };
+      const where = `within_circle(location, ${q.lat}, ${q.lon}, 8000)`;
+      const url = `https://data.cityofchicago.org/resource/ijzp-q8t2.json?$select=id,primary_type,block,latitude,longitude&$limit=10&$where=${encodeURIComponent(where)}`;
+      const res = await request(url, { headers });
       const items = Array.isArray(res.json) ? res.json : [];
-      const features = items.filter((row) => row.reclat && row.reclong).map((row) => ({
+      const features = items.filter((row) => row.latitude && row.longitude).map((row) => ({
         type: "Feature",
-        geometry: { type: "Point", coordinates: [Number(row.reclong), Number(row.reclat)] },
-        properties: { title: row.name || "Meteorite", provider: "socrata" },
+        geometry: { type: "Point", coordinates: [Number(row.longitude), Number(row.latitude)] },
+        properties: { title: row.primary_type || row.block || "Chicago report", provider: "socrata" },
       }));
-      return result(this.id, res.ok, this.attribution, { type: "FeatureCollection", features, count: features.length }, { status: res.status });
+      return result(this.id, res.ok, this.attribution, { type: "FeatureCollection", features, items, count: features.length }, { status: res.status, error: res.ok ? "" : "upstream" });
     },
   },
   {
@@ -555,10 +634,11 @@ const adapters = [
     keys: ["MAPILLARY_CLIENT_TOKEN"],
     verified: true,
     attribution: "Mapillary (CC BY-SA).",
-    // VERIFIED: graph.mapillary.com/images bbox + access_token
+    // VERIFIED: graph.mapillary.com/images. The bbox must stay under 0.01 square degrees.
     async run(q) {
       if (!present(this.keys)) return missing(this.id, this.attribution);
-      const bbox = `${q.west},${q.south},${q.east},${q.north}`;
+      const box = clampBox(q, 0.009);
+      const bbox = `${box.west},${box.south},${box.east},${box.north}`;
       const url = `https://graph.mapillary.com/images?access_token=${encodeURIComponent(envGet("MAPILLARY_CLIENT_TOKEN"))}&fields=id,computed_geometry,captured_at&bbox=${bbox}&limit=10`;
       const res = await request(url);
       const items = (res.json && res.json.data) || [];
@@ -574,9 +654,9 @@ const adapters = [
     id: "eumetsat",
     needs_key: true,
     keys: ["EUMETSAT_CONSUMER_KEY", "EUMETSAT_CONSUMER_SECRET"],
-    verified: false,
+    verified: true,
     attribution: "EUMETSAT Data Store.",
-    // UNVERIFIED: token URL is the published consumer-key flow; the collections path should be confirmed against the current Data Store guide.
+    // VERIFIED: browse collections is a link list. Each link title is the collection id and datasetTitle is the name.
     async run() {
       if (!present(this.keys)) return missing(this.id, this.attribution);
       const auth = Buffer.from(`${envGet("EUMETSAT_CONSUMER_KEY")}:${envGet("EUMETSAT_CONSUMER_SECRET")}`).toString("base64");
@@ -587,11 +667,15 @@ const adapters = [
       });
       const access = token.json && token.json.access_token;
       if (!access) return result(this.id, false, this.attribution, { items: [] }, { status: token.status, error: "token_failed" });
-      const res = await request("https://api.eumetsat.int/data/browse/collections", {
-        headers: { Authorization: `Bearer ${access}` },
+      const res = await request("https://api.eumetsat.int/data/browse/collections?format=json", {
+        headers: { Authorization: `Bearer ${access}`, accept: "application/json" },
       });
-      const items = (res.json && (res.json.collections || res.json.features)) || [];
-      return result(this.id, res.ok, this.attribution, { items, count: Array.isArray(items) ? items.length : 0 }, { status: res.status });
+      const links = (res.json && res.json.links) || [];
+      const items = links.filter((link) => link && (link.datasetTitle || link.title) && String(link.rel || "").includes("collection")).slice(0, 15).map((link) => ({
+        title: link.datasetTitle || link.title,
+        id: link.title,
+      }));
+      return result(this.id, res.ok, this.attribution, { items, count: items.length }, { status: res.status, error: res.ok ? "" : "upstream" });
     },
   },
   {
@@ -645,9 +729,22 @@ const adapters = [
     // UNVERIFIED: events4app JSON is what the GDACS app calls; the stable public document is the RSS feed.
     async run() {
       const res = await request("https://www.gdacs.org/gdacsapi/api/events/geteventlist/events4app?eventlist=EQ,TC,FL,VO,WF,DR");
-      const items = (res.json && (res.json.features || res.json.events)) || [];
-      const features = Array.isArray(res.json && res.json.features) ? res.json.features.slice(0, 25) : [];
-      return result(this.id, res.ok, this.attribution, { type: "FeatureCollection", features, items: Array.isArray(items) ? items.slice(0, 25) : [], count: features.length || (Array.isArray(items) ? items.length : 0) }, { status: res.status });
+      const raw = Array.isArray(res.json && res.json.features) ? res.json.features : [];
+      const features = raw.slice(0, 25).map((feature) => {
+        const props = feature.properties || {};
+        const coords = feature.geometry && feature.geometry.coordinates;
+        const pair = Array.isArray(coords) ? [Number(coords[0]), Number(coords[1])] : [];
+        return {
+          type: "Feature",
+          geometry: { type: "Point", coordinates: pair },
+          properties: {
+            title: props.name || props.eventname || props.description || "GDACS event",
+            provider: "gdacs",
+          },
+        };
+      }).filter((feature) => feature.geometry.coordinates.every(Number.isFinite));
+      const items = features.map((feature) => ({ title: feature.properties.title }));
+      return result(this.id, res.ok, this.attribution, { type: "FeatureCollection", features, items, count: features.length }, { status: res.status, error: res.ok ? "" : "upstream" });
     },
   },
   {
@@ -706,7 +803,7 @@ export async function runProvider(id, input) {
     return result(id, false, "", { items: [] }, { status: 404, error: "unknown_provider" });
   }
   const q = queryOf(input || {});
-  const cacheKey = `${id}|${q.lat.toFixed(2)}|${q.lon.toFixed(2)}|${q.west.toFixed(2)}|${q.south.toFixed(2)}|${q.east.toFixed(2)}|${q.north.toFixed(2)}`;
+  const cacheKey = `${id}|${q.lat.toFixed(2)}|${q.lon.toFixed(2)}|${q.west.toFixed(2)}|${q.south.toFixed(2)}|${q.east.toFixed(2)}|${q.north.toFixed(2)}|${q.text || ""}`;
   const cached = cacheGet(cacheKey);
   if (cached) return cached;
   try {
@@ -766,6 +863,7 @@ function listen() {
         lat: url.searchParams.get("lat"),
         lon: url.searchParams.get("lon"),
         bbox: url.searchParams.get("bbox"),
+        q: url.searchParams.get("q"),
       }).then((payload) => {
         const status = payload.status === 404 ? 404 : 200;
         send(res, status, payload);

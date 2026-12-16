@@ -65,6 +65,8 @@ test("a stubbed gateway feeds the map and the discovery row", async ({ page }) =
   await expect(page.getByTestId("map")).toHaveAttribute("data-map-ready", "true");
   await expect(page.getByTestId("map")).toHaveAttribute("data-geocore", "up");
   await expect.poll(async () => page.locator(".explore-card__name", { hasText: "Stub Storm" }).count()).toBeGreaterThan(0);
+  await expect(page.locator(".explore-card", { hasText: "Stub Storm" })).not.toContainText("rating");
+  await expect(page.locator("#sheet-mock")).toBeHidden();
   await page.getByTestId("layers-button").click();
   await page.getByTestId("layer-usgs-earthquakes").click();
   await expect.poll(async () => page.evaluate(() => {
@@ -85,8 +87,53 @@ test("an unreachable gateway keeps the mock feed and the not-connected line", as
   await page.getByTestId("location-skip").click();
   await expect(page.getByTestId("map")).toHaveAttribute("data-geocore", "down");
   await expect(page.getByTestId("weather-chip")).toContainText("not connected");
+  await expect(page.locator("#sheet-mock")).toBeVisible();
   await page.getByTestId("sheet-handle").focus();
   await page.keyboard.press("ArrowUp");
   await page.keyboard.press("ArrowUp");
   await expect(page.getByTestId("discovery-feed").getByTestId("mock-data").first()).toBeVisible();
+});
+
+test("a stubbed geonames search flies to the place", async ({ page }) => {
+  await page.addInitScript(() => {
+    window.localStorage.setItem("visiox-geocore-url", "http://localhost:8787");
+  });
+  await page.route(`${GATEWAY}/**`, async (route) => {
+    const target = route.request().url();
+    if (target.includes("/health")) {
+      await route.fulfill({ json: { ok: true, service: "geocore" } });
+      return;
+    }
+    if (target.includes("/p/geonames")) {
+      await route.fulfill({
+        json: {
+          provider: "geonames",
+          ok: true,
+          is_mock: false,
+          attribution: "GeoNames",
+          data: {
+            type: "FeatureCollection",
+            features: [{
+              type: "Feature",
+              geometry: { type: "Point", coordinates: [-66.1057, 18.4655] },
+              properties: { title: "San Juan", country: "Puerto Rico", category: "capital", id: 4568138 },
+            }],
+          },
+        },
+      });
+      return;
+    }
+    await route.fulfill({ json: { ok: false, is_mock: false, data: { features: [], items: [] } } });
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(HOME);
+  await page.getByTestId("location-skip").click();
+  await expect(page.getByTestId("map")).toHaveAttribute("data-geocore", "up");
+  await page.getByTestId("search-input").fill("San Juan");
+  const result = page.getByTestId("search-result").filter({ hasText: "San Juan" });
+  await expect(result).toBeVisible();
+  await expect(result.getByTestId("mock-data")).toHaveCount(0);
+  await result.click();
+  await expect(page.getByTestId("map")).toHaveAttribute("data-map-center", "-66.1057,18.4655");
+  await expect(page.locator("#sheet-mock")).toBeHidden();
 });

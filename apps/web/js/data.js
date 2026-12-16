@@ -35,6 +35,8 @@
     };
   }
 
+  var LIVE_PLACES = {};
+
   function matches(item, query) {
     var tokens = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
     if (!tokens.length) return false;
@@ -137,7 +139,16 @@
         return Promise.reject(offline());
       }
       if (VX.failSearch) return Promise.reject(failed("Search failed."));
-      return Promise.resolve(PLACES.filter(function (item) { return matches(item, query); }));
+      var local = PLACES.filter(function (item) { return matches(item, query); });
+      var map = typeof document !== "undefined" ? document.getElementById("map") : null;
+      if (!VX.geocore || !VX.geocore.places || !map || map.dataset.geocore !== "up") {
+        return Promise.resolve(local);
+      }
+      return VX.geocore.places(query).then(function (live) {
+        if (!live || !live.length) return local;
+        live.forEach(function (item) { LIVE_PLACES[item.id] = item; });
+        return live;
+      }).catch(function () { return local; });
     },
     discovery: function (context, center) {
       var delay = Number(VX.discoveryDelayMs) || 0;
@@ -153,7 +164,7 @@
       return Promise.resolve(run());
     },
     place: function (id) {
-      return PLACES.filter(function (item) { return item.id === id; })[0] || null;
+      return LIVE_PLACES[id] || PLACES.filter(function (item) { return item.id === id; })[0] || null;
     },
     style: function () {
       var water = css("--vx-map-water") || "#07090c";

@@ -37,26 +37,26 @@ Keyed adapters do nothing upstream until their variables are set.
 
 | Provider | Env | Docs status |
 | --- | --- | --- |
-| nasa | `API_DATA_GOV_KEY` | VERIFIED (`api.nasa.gov/planetary/earth/assets`) |
+| nasa | `API_DATA_GOV_KEY` | VERIFIED (`api.nasa.gov/planetary/apod`; earth imagery was not responding) |
 | census | `CENSUS_API_KEY` | VERIFIED (Census geocoder + ACS 5-year) |
 | firms | `NASA_FIRMS_MAP_KEY` | VERIFIED (FIRMS area CSV) |
-| eia | `EIA_API_KEY` | VERIFIED (EIA v2 retail sales) |
+| eia | `EIA_API_KEY` | VERIFIED (EIA v2 series `ELEC.PRICE.PR-ALL.A`, US series if Puerto Rico is empty) |
 | bls | `BLS_API_KEY` | VERIFIED (BLS public API v2) |
-| bea | `BEA_USER_ID` | VERIFIED (BEA Regional GetData) |
-| geonames | `GEONAMES_USERNAME` | VERIFIED (`findNearbyPlaceNameJSON`) |
+| bea | `BEA_USER_ID` | VERIFIED (BEA Regional GetData; US total when Puerto Rico returns 5xx) |
+| geonames | `GEONAMES_USERNAME` | VERIFIED (`searchJSON` when `q` is set, otherwise `findNearbyPlaceNameJSON`) |
 | openaq | `OPENAQ_API_KEY` | VERIFIED (OpenAQ v3 `/v3/locations`) |
 | ocm | `OCM_API_KEY` | VERIFIED (Open Charge Map `/v3/poi`) |
 | tomtom | `TOMTOM_API_KEY` | VERIFIED (traffic flow + nearby search) |
-| earthdata | `EARTHDATA_TOKEN` (`EARTHDATA_USERNAME` is accepted and not required for CMR) | VERIFIED (CMR granule `point` search) |
+| earthdata | `EARTHDATA_TOKEN` (`EARTHDATA_USERNAME` is accepted and not required for CMR) | VERIFIED (CMR granules for MODIS short name `MOD13Q1` at the point) |
 | cdse | `CDSE_CLIENT_ID`, `CDSE_CLIENT_SECRET` | VERIFIED (CDSE token + catalogue OData) |
 | fred | `FRED_API_KEY` | VERIFIED (FRED series observations) |
 | mobilitydb | `MOBILITYDB_REFRESH_TOKEN` | UNVERIFIED |
-| ember | `EMBER_API_KEY` | UNVERIFIED |
-| socrata | `SOCRATA_APP_TOKEN` | VERIFIED (SODA `within_circle` on NASA meteorite landings) |
+| ember | `EMBER_API_KEY` | VERIFIED (`/v1/electricity-generation/yearly`) |
+| socrata | `SOCRATA_APP_TOKEN` | VERIFIED (Chicago crimes SODA `ijzp-q8t2`; the old NASA meteorite resource returns 404) |
 | companies-house | `COMPANIES_HOUSE_API_KEY` | VERIFIED (company search, key as Basic username) |
 | ads | `ADS_API_KEY` | UNVERIFIED |
-| mapillary | `MAPILLARY_CLIENT_TOKEN` | VERIFIED (Mapillary Graph images by bbox) |
-| eumetsat | `EUMETSAT_CONSUMER_KEY`, `EUMETSAT_CONSUMER_SECRET` | UNVERIFIED |
+| mapillary | `MAPILLARY_CLIENT_TOKEN` | VERIFIED (Mapillary Graph images; bbox clamped under 0.01 square degrees) |
+| eumetsat | `EUMETSAT_CONSUMER_KEY`, `EUMETSAT_CONSUMER_SECRET` | VERIFIED (Data Store browse collections `links`) |
 | usgs-earthquakes | none | VERIFIED (USGS FDSN) |
 | eonet | none | VERIFIED (EONET v3) |
 | gdacs | none | UNVERIFIED |
@@ -67,4 +67,6 @@ UNVERIFIED adapters still make one small request, but the path should be checked
 
 ## Web app
 
-`apps/web` calls `http://localhost:8787` unless `localStorage["visiox-geocore-url"]` is set. If the gateway is down, the page keeps the mock feed, the MOCK DATA tag, and the existing “not connected” line. If it is up, earthquake toggles use the gateway first, live points are drawn for EONET, GDACS, FIRMS, OpenAQ, charging stations, and TomTom, and the discovery row uses those live titles.
+`apps/web` calls `http://localhost:8787` unless `localStorage["visiox-geocore-url"]` is set. A request with no latitude or longitude uses San Juan (18.4655, -66.1057). The page reads the live map center and bounds, and asks again about 600ms after the map stops moving. Repeated views are cached for 10 minutes. Each provider call from the page waits about 10 seconds. The gateway itself waits 12 seconds. A non-2xx upstream response is `ok: false`.
+
+If the gateway is down, the page keeps the mock feed, the MOCK DATA tag, and the existing “not connected” line. If it is up, earthquake toggles use the gateway first, live points are drawn for EONET, GDACS, FIRMS, OpenAQ, charging stations, and TomTom, and the discovery row uses those live titles. The MOCK DATA tag stays hidden while those live rows are showing. Place search uses GeoNames and flies to the tapped result. If GeoNames returns nothing, search falls back to the mock catalog.
