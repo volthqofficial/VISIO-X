@@ -109,16 +109,14 @@
         var chain = Promise.resolve();
         LIVE_LAYERS.forEach(function (provider) {
           chain = chain.then(function () {
-            return get("/p/" + provider + "?" + query, 8000).then(function (body) {
-              if (body && body.ok) draw(provider, body);
+            return get("/p/" + provider + "?" + query, 4000).then(function (body) {
+              try { if (body && body.ok) draw(provider, body); } catch { /* style may still be loading */ }
               cards = cards.concat(cardsFrom(provider, body));
+              if (cards.length && VX.search && VX.search.showLive) VX.search.showLive(cards.slice(0, 12));
             }).catch(function () { /* one provider can fail without dropping the rest */ });
           });
         });
-        return chain.then(function () {
-          if (cards.length && VX.search && VX.search.showLive) VX.search.showLive(cards.slice(0, 12));
-          return true;
-        });
+        return chain.then(function () { return true; });
       }).catch(function () {
         mark("down");
         return false;
