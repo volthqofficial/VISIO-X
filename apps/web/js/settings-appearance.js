@@ -88,7 +88,10 @@
     root.setAttribute("data-theme", theme);
     root.setAttribute("data-theme-resolved", theme);
     root.setAttribute("data-theme-source", forced ? "saved" : "system");
+    /* A single scheme. "light dark" lets iOS repaint chrome when the OS changes. */
     root.style.colorScheme = theme;
+    var scheme = document.querySelector('meta[name="color-scheme"]');
+    if (scheme) scheme.setAttribute("content", theme);
     root.setAttribute("data-density", setting("appearance.density", "comfortable"));
     if (setting("appearance.animations", true)) root.removeAttribute("data-motion");
     else root.setAttribute("data-motion", "off");
@@ -107,23 +110,16 @@
       done();
       return;
     }
-    if (typeof document.startViewTransition === "function") {
-      try {
-        themeFade = document.startViewTransition(write);
-        global.VisioAppearance.pending = themeFade;
-        var settle = function () {
-          if (global.VisioAppearance.pending === themeFade) global.VisioAppearance.pending = null;
-          done();
-        };
-        themeFade.finished.then(settle, settle);
-        return;
-      } catch { /* View Transitions can throw if one is already running */ }
-    }
+    /* CSS color transitions, not a view-transition snapshot. The snapshot
+       speckles the glass theme track, and WebKit drops it when going to light. */
     root.classList.add("vx-theme-fade");
+    void root.offsetWidth;
     global.requestAnimationFrame(function () {
       write();
       done();
-      global.setTimeout(function () { root.classList.remove("vx-theme-fade"); }, 520);
+      global.setTimeout(function () {
+        root.classList.remove("vx-theme-fade");
+      }, 700);
     });
   }
 
@@ -159,7 +155,8 @@
     if (path === "*" || /^(appearance|personalization)\./.test(path)) apply();
   });
   if (osDark) {
-    var onOsChange = function () { if (setting("appearance.theme", "auto") === "auto") apply(); };
+    /* Manual Light/Dark re-locks the same colors. System runs the crossfade. */
+    var onOsChange = function () { apply(); };
     if (osDark.addEventListener) osDark.addEventListener("change", onOsChange);
     else if (osDark.addListener) osDark.addListener(onOsChange);
   }

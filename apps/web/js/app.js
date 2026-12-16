@@ -375,6 +375,10 @@
     window.setTimeout(syncYou, 220);
   });
   document.getElementById("section-close").addEventListener("click", function () {
+    if (window.VisioAppSettings && window.VisioAppSettings.isOpen && window.VisioAppSettings.isOpen()) {
+      window.VisioAppSettings.close();
+      return;
+    }
     VX.patch({ section: "MAP" });
   });
   document.getElementById("location-close").addEventListener("click", function () {

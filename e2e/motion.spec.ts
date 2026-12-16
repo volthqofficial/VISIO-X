@@ -252,3 +252,42 @@ test("the theme pill slides and the palette crossfades", async ({ page }) => {
   await page.evaluate(() => window.VisioSettings?.set("appearance.theme", "light"));
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
 });
+
+test("manual light ignores the OS scheme and system switches the map with it", async ({ page }) => {
+  await openHome(page);
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.evaluate(() => window.VisioSettings?.set("appearance.theme", "light"));
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await page.getByTestId("layers-button").click();
+  await expect(page.locator("#layer-panel")).toBeVisible();
+  const lightSearch = await page.locator(".vx-search").evaluate((el) => getComputedStyle(el).backgroundColor);
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.waitForTimeout(400);
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await expect(page.locator("html")).toHaveAttribute("data-theme-source", "saved");
+  const stillLight = await page.locator(".vx-search").evaluate((el) => getComputedStyle(el).backgroundColor);
+  expect(stillLight).toBe(lightSearch);
+  await expect(page.locator("html")).toHaveAttribute("style", /color-scheme:\s*light/);
+  await page.evaluate(() => window.VisioSettings?.set("appearance.theme", "auto"));
+  await expect.poll(async () => page.locator("html").getAttribute("data-theme")).toBe("dark");
+  await expect(page.locator("html")).toHaveAttribute("data-theme-source", "system");
+  await expect(page.locator("#layer-panel")).toBeVisible();
+});
+
+test("closing settings with the X returns to the profile on a transform fade", async ({ page }) => {
+  await openHome(page);
+  await page.getByTestId("nav-YOU").click();
+  await page.getByTestId("open-settings").click();
+  await expect(page.locator(".settings-view")).toBeVisible();
+  await page.locator("#section-close").click();
+  await expect(page.locator(".settings-view")).toHaveClass(/is-exit/);
+  const motion = await page.locator(".settings-view").evaluate((el) => {
+    const style = getComputedStyle(el);
+    return { name: style.animationName, duration: style.animationDuration };
+  });
+  expect(motion.name).toContain("settings-close-sheet");
+  expect(motion.duration).toContain("0.48s");
+  await expect(page.getByTestId("you")).toBeVisible();
+  await expect(page.getByTestId("open-settings")).toBeVisible();
+  await expect(page.locator(".settings-view")).toBeHidden();
+});
