@@ -211,10 +211,14 @@
     },
     earthquakes: function () {
       if (typeof navigator !== "undefined" && navigator.onLine === false) return Promise.reject(offline());
-      return fetch("https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/2.5_day.geojson").then(function (response) {
-        if (!response.ok) throw failed("The earthquake feed did not respond.");
-        return response.json();
-      });
+      function usgs() {
+        return fetch("https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/2.5_day.geojson").then(function (response) {
+          if (!response.ok) throw failed("The earthquake feed did not respond.");
+          return response.json();
+        });
+      }
+      if (!VX.geocore || !VX.geocore.quakes) return usgs();
+      return VX.geocore.quakes().catch(function () { return usgs(); });
     },
   };
 

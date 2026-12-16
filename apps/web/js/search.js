@@ -95,7 +95,7 @@
     hours.textContent = item.open ? "Open" : "Closed";
     button.appendChild(hours);
     button.addEventListener("click", function () {
-      say(item.name + " is sample mock data. No listing is connected.");
+      say(item.live ? item.name : item.name + " is sample mock data. No listing is connected.");
     });
     return button;
   }
@@ -192,6 +192,29 @@
   VX.search = {
     render: render,
     setOpen: setOpen,
+    showLive: function (cards) {
+      var feed = document.getElementById("discovery-feed");
+      if (!feed || !cards || !cards.length) return;
+      exploreBuilt = true;
+      feed.innerHTML = "";
+      var block = document.createElement("section");
+      block.className = "explore-section";
+      block.dataset.explore = "live";
+      var head = document.createElement("div");
+      head.className = "explore-section__head";
+      var heading = document.createElement("h2");
+      heading.textContent = "Around you";
+      head.appendChild(heading);
+      block.appendChild(head);
+      var row = document.createElement("div");
+      row.className = "explore-row";
+      cards.forEach(function (item) {
+        item.live = true;
+        row.appendChild(exploreCard(item));
+      });
+      block.appendChild(row);
+      feed.appendChild(block);
+    },
     start: function () {
       var input = document.getElementById("search-input");
       var clear = document.getElementById("search-clear");
