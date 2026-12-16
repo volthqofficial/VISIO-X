@@ -70,15 +70,33 @@ body[data-section-open="1"]:not([data-layout="desktop"]) .map-dim {
   gap: 8px;
   align-items: flex-end;
 }
+.map-controls > .vx-icon-btn { position: relative; z-index: 3; }
+
+.layer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  background: rgba(0, 0, 0, 0.42);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.4s cubic-bezier(0.32, 0.72, 0, 1);
+}
+.layer-backdrop.is-in { opacity: 1; pointer-events: auto; }
+.layer-backdrop.is-leaving { opacity: 0; pointer-events: none; }
+.layer-backdrop[hidden] { display: none !important; }
 
 .layer-panel {
   position: absolute;
   top: 0;
   right: 52px;
+  z-index: 2;
   width: min(260px, 70vw);
   padding: 16px 14px 14px;
   border-radius: 32px;
   text-align: left;
+  /* Blur on this node makes iOS drop the opacity/transform transition. */
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
   background: rgba(14, 16, 20, 0.72);
   border: 1px solid rgba(255, 255, 255, 0.08);
   box-shadow:
@@ -161,6 +179,23 @@ body[data-section-open="1"]:not([data-layout="desktop"]) .map-dim {
   box-shadow: 0 0 8px rgba(245, 165, 36, 0.55);
 }
 .layer-panel button:disabled { color: var(--fg-subtle); }
+.layer-panel.vx-pop { transform: translate3d(0, 16px, 0) scale(0.92); }
+.layer-panel.vx-pop.is-in { transform: translate3d(0, 0, 0) scale(1); }
+.layer-panel.vx-pop.is-leaving { transform: translate3d(0, 12px, 0) scale(0.96); }
+@media (prefers-reduced-motion: reduce) {
+  .layer-backdrop,
+  .layer-backdrop.is-in,
+  .layer-backdrop.is-leaving { transition: opacity 80ms linear; }
+  .layer-panel.vx-pop,
+  .layer-panel.vx-pop.is-in,
+  .layer-panel.vx-pop.is-leaving { transform: none; }
+}
+html[data-motion="off"] .layer-backdrop,
+html[data-motion="off"] .layer-backdrop.is-in,
+html[data-motion="off"] .layer-backdrop.is-leaving { transition: opacity 80ms linear; }
+html[data-motion="off"] .layer-panel.vx-pop,
+html[data-motion="off"] .layer-panel.vx-pop.is-in,
+html[data-motion="off"] .layer-panel.vx-pop.is-leaving { transform: none; }
 
 .marker {
   width: 10px;

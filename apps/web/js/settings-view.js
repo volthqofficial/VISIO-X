@@ -110,11 +110,20 @@
   function themeApplyDragVisual(toggle, progress) {
     var knob = toggle.querySelector(".theme-toggle__knob");
     var range = themeKnobRange(toggle);
-    if (knob) knob.style.left = (range.min + progress * (range.max - range.min)) + "px";
+    if (!knob) return;
+    var x = progress * (range.max - range.min);
+    knob.style.transform = "translate3d(" + x + "px, 0, 0)";
   }
   function themeClearDragVisual(toggle) {
     var knob = toggle.querySelector(".theme-toggle__knob");
-    if (knob) knob.style.left = "";
+    if (!knob || !knob.style.transform) return;
+    var parent = knob.parentElement || toggle;
+    var x = knob.getBoundingClientRect().left - parent.getBoundingClientRect().left - 6;
+    knob.style.transition = "none";
+    knob.style.transform = "translate3d(" + x + "px, 0, 0)";
+    void knob.offsetWidth;
+    knob.style.transition = "";
+    knob.style.transform = "";
   }
   function onThemePointerDown(event) {
     if (!screen) return;

@@ -70,6 +70,9 @@
   var stableBearing = 0;
   var stablePitch = 0;
   var stableRoll = 0;
+  var stableZoom = 1.5;
+  var stableCenter = { lng: 0, lat: 20 };
+  var lastDisc = null;
 
   var GLOBE_SKY = {
     "sky-color": "#000000",
@@ -116,10 +119,15 @@
     }
   }
 
+  function finitePoint(point) {
+    return !!point && isFinite(point.x) && isFinite(point.y);
+  }
+
   function globeDisc() {
-    if (!map) return null;
+    if (!map) return lastDisc;
     var canvas = map.getCanvas();
     var center = map.project(map.getCenter());
+    if (!finitePoint(center)) return lastDisc;
     var lng = map.getCenter().lng;
     var lat = map.getCenter().lat;
     var lo = 1;
@@ -130,16 +138,26 @@
       var mid = (lo + hi) / 2;
       var edge = map.project([lng + mid, lat]);
       var inner = map.project([lng + mid * 0.96, lat]);
+      if (!finitePoint(edge) || !finitePoint(inner)) continue;
       var outer = Math.hypot(edge.x - center.x, edge.y - center.y);
       var innerD = Math.hypot(inner.x - center.x, inner.y - center.y);
+      if (!isFinite(outer) || !isFinite(innerD)) continue;
       if (outer - innerD < 0.8) hi = mid;
       else {
         lo = mid;
         radius = outer;
       }
     }
-    if (!radius) radius = Math.min(canvas.clientWidth, canvas.clientHeight) * 0.42;
-    return { x: center.x, y: center.y, r: radius };
+    /* A pitched pan toward a pole used to collapse this radius to a few
+       dozen pixels and mask the whole sphere away. Keep the last disc
+       that actually covered the globe. */
+    if (!radius || radius < 96) return lastDisc || {
+      x: center.x,
+      y: center.y,
+      r: Math.min(canvas.clientWidth, canvas.clientHeight) * 0.42,
+    };
+    lastDisc = { x: center.x, y: center.y, r: radius };
+    return lastDisc;
   }
 
   function shortestAngle(next, prev) {
@@ -164,11 +182,25 @@
     canvas.dataset.bearing = String(Math.round(angle * 10) / 10);
   }
 
+  function wrapLng(value) {
+    var lng = value;
+    while (lng > 180) lng -= 360;
+    while (lng < -180) lng += 360;
+    return lng;
+  }
+
   // MapLibre's gesture end snaps a globe back to bearing 0 in one frame
   // (bearingSnap, plus a bad sample when a finger lifts). Keep the bearing
   // the gesture already showed. A real north reset can still easeTo over
   // many small frames. Pitch and rotate share one update: the larger axis wins
   // so a twist does not also tilt, and a tilt does not also spin.
+  //
+  // A pitched pan also adds log2(cos lat) to zoom in that same update. Near a
+  // pole that drops zoom by a couple of levels at once, the disc mask shrinks
+  // to a dot, and the sphere reads as blank until tiles reload. A bad inertia
+  // sample then jumps pitch to 0 and the center back toward the Americas in
+  // one frame. Hold zoom, pitch, and center to the previous frame when the
+  // step is too big for a finger to have moved.
   function guardCamera(next) {
     if (!next) return {};
     try {
@@ -192,9 +224,36 @@
     var rollDelta = shortestAngle(proposedRoll, stableRoll);
     var snappedRoll = Math.abs(proposedRoll) < 0.75 && Math.abs(stableRoll) > 4 && Math.abs(rollDelta) > 4;
     if (snappedRoll || Math.abs(rollDelta) > 48) patch.roll = stableRoll;
+    var keptPitch = patch.pitch !== undefined ? patch.pitch : proposedPitch;
+    // A finger tilt moves a few degrees a frame. One sample that flattens
+    // the globe is the snap back to a top-down view, so leave pitch alone.
+    if (stablePitch > 12 && keptPitch < 8 && stablePitch - keptPitch > 10) {
+      keptPitch = stablePitch;
+      patch.pitch = keptPitch;
+    }
+    var proposedZoom = typeof next.zoom === "number" && isFinite(next.zoom) ? next.zoom : stableZoom;
+    var zoomStep = proposedZoom - stableZoom;
+    if (zoomStep < -0.85) proposedZoom = stableZoom - 0.85;
+    if (proposedZoom < 0.5) proposedZoom = 0.5;
+    if (Math.abs(proposedZoom - next.zoom) > 0.001) patch.zoom = proposedZoom;
+    var center = next.center;
+    var proposedLng = center && typeof center.lng === "number" && isFinite(center.lng) ? center.lng : stableCenter.lng;
+    var proposedLat = center && typeof center.lat === "number" && isFinite(center.lat) ? center.lat : stableCenter.lat;
+    var latStep = proposedLat - stableCenter.lat;
+    var lngStep = shortestAngle(proposedLng, stableCenter.lng);
+    var keptLat = proposedLat;
+    var keptLng = proposedLng;
+    if (Math.abs(latStep) > 16) keptLat = stableCenter.lat + (latStep < 0 ? -16 : 16);
+    if (Math.abs(lngStep) > 24) keptLng = wrapLng(stableCenter.lng + (lngStep < 0 ? -24 : 24));
+    if (Math.abs(keptLat) > 85) keptLat = keptLat < 0 ? -85 : 85;
+    if (Math.abs(keptLat - proposedLat) > 0.01 || Math.abs(shortestAngle(keptLng, proposedLng)) > 0.01) {
+      patch.center = new maplibregl.LngLat(keptLng, keptLat);
+    }
     stableBearing = keptBearing;
-    stablePitch = patch.pitch !== undefined ? patch.pitch : proposedPitch;
+    stablePitch = keptPitch;
     stableRoll = patch.roll !== undefined ? patch.roll : proposedRoll;
+    stableZoom = patch.zoom !== undefined ? patch.zoom : proposedZoom;
+    stableCenter = { lng: keptLng, lat: keptLat };
     return patch;
     } catch {
       return {};
@@ -334,6 +393,8 @@
   VX.map = {
     raw: null,
     start: function (state) {
+      stableZoom = state.zoom;
+      stableCenter = { lng: state.center[0], lat: state.center[1] };
       map = new maplibregl.Map({
         container: "map",
         style: VX.data.style(),
@@ -341,8 +402,10 @@
         zoom: state.zoom,
         bearing: 0,
         pitch: 0,
+        minZoom: 0.5,
         bearingSnap: 0,
         pitchWithRotate: false,
+        fadeDuration: 0,
         transformCameraUpdate: guardCamera,
         attributionControl: { compact: true },
         maplibreLogo: false,
@@ -358,9 +421,12 @@
         node.removeAttribute("open");
       }
       map.on("load", function () {
+        var loadedCenter = map.getCenter();
         stableBearing = map.getBearing() || 0;
         stablePitch = map.getPitch() || 0;
         stableRoll = map.getRoll ? map.getRoll() || 0 : 0;
+        stableZoom = map.getZoom();
+        stableCenter = { lng: loadedCenter.lng, lat: loadedCenter.lat };
         commitProjection();
         collapseAttribution();
         orientStars();
@@ -392,7 +458,15 @@
       if (!map) return;
       var moved = !previous || previous.center[0] !== state.center[0] || previous.center[1] !== state.center[1] || previous.zoom !== state.zoom;
       if (moved && (state.animate || state.mapMode !== "MANUAL")) {
-        map.flyTo({ center: state.center, zoom: state.zoom, speed: 0.85, curve: 1.4, essential: false });
+        map.flyTo({
+          center: state.center,
+          zoom: state.zoom,
+          bearing: map.getBearing(),
+          pitch: map.getPitch(),
+          speed: 0.85,
+          curve: 1.4,
+          essential: false,
+        });
         if (state.animate) VX.patch({ animate: false });
       }
       if (!previous || previous.results !== state.results || previous.selectedId !== state.selectedId) renderPlaces(state);
@@ -400,11 +474,30 @@
     },
     restyle: function () {
       if (!map) return;
-      map.setStyle(VX.data.style());
-      map.once("style.load", function () {
-        commitProjection();
-        if (quakeOn) ensureQuakes();
-      });
+      var canvas = map.getCanvas();
+      var reduce = reducedMotion.matches || document.documentElement.getAttribute("data-motion") === "off";
+      var token = (canvas._vxStyle || 0) + 1;
+      canvas._vxStyle = token;
+      function swap() {
+        if (!map || canvas._vxStyle !== token) return;
+        map.setStyle(VX.data.style());
+        map.once("style.load", function () {
+          if (canvas._vxStyle !== token) return;
+          commitProjection();
+          if (quakeOn) ensureQuakes();
+          if (!reduce) window.requestAnimationFrame(function () { canvas.style.opacity = "1"; });
+        });
+      }
+      if (reduce) {
+        swap();
+        return;
+      }
+      canvas.style.transition = "opacity 0.32s cubic-bezier(0.32, 0.72, 0, 1)";
+      canvas.style.opacity = "0.01";
+      window.setTimeout(swap, 180);
+      window.setTimeout(function () {
+        if (canvas._vxStyle === token) canvas.style.opacity = "1";
+      }, 1600);
     },
     setProjection: function (type, animate) {
       var next = type === "mercator" ? "mercator" : "globe";
