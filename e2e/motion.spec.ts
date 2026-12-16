@@ -181,7 +181,7 @@ test("map view opens through a fade and closes after the exit transition", async
         if (opacity > 0.05 && opacity < 0.95) target.__backdropFade = opacity;
       }
     }, 16);
-    window.setTimeout(() => window.clearInterval(timer), 1400);
+    window.setTimeout(() => window.clearInterval(timer), 8000);
   });
   await page.getByTestId("layers-button").click();
   await expect.poll(async () => page.evaluate(() => (window as Window & { __backdropFade?: number | null }).__backdropFade ?? 0)).toBeGreaterThan(0.05);
@@ -234,7 +234,7 @@ test("the theme pill slides and the palette crossfades", async ({ page }) => {
     }, 16);
     const label = document.querySelector('.theme-toggle__label[data-value="dark"]') as HTMLButtonElement | null;
     label?.click();
-    await new Promise<void>((resolve) => { window.setTimeout(resolve, 1200); });
+    await new Promise<void>((resolve) => { window.setTimeout(resolve, 1500); });
     window.clearInterval(timer);
     const endX = knob.getBoundingClientRect().left - toggle.getBoundingClientRect().left;
     if (!xs.length || Math.abs(xs[xs.length - 1] - endX) > 0.5) xs.push(Math.round(endX));

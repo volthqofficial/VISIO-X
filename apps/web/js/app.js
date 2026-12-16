@@ -64,7 +64,7 @@
         finish();
       }
       el.addEventListener("transitionend", onEnd);
-      timer = window.setTimeout(finish, reducedMotion() ? 120 : 420);
+      timer = window.setTimeout(finish, reducedMotion() ? 120 : (el.id === "layer-panel" ? 520 : 420));
       el._vxHide = { timer: timer, onEnd: onEnd };
     },
   };
@@ -316,7 +316,7 @@
       finish();
     }
     el.addEventListener("transitionend", onEnd);
-    timer = window.setTimeout(finish, reducedMotion() ? 120 : 480);
+    timer = window.setTimeout(finish, reducedMotion() ? 120 : 600);
     el._vxHide = { timer: timer, onEnd: onEnd };
   }
 

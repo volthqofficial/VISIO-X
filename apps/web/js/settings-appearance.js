@@ -123,7 +123,7 @@
     global.requestAnimationFrame(function () {
       write();
       done();
-      global.setTimeout(function () { root.classList.remove("vx-theme-fade"); }, 420);
+      global.setTimeout(function () { root.classList.remove("vx-theme-fade"); }, 520);
     });
   }
 

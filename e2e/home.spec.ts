@@ -293,7 +293,7 @@ test("round 4 sections, feed, and layers motion", async ({ page }) => {
   await page.goto(HOME);
   await page.getByTestId("location-skip").click();
   const panel = page.locator("#layer-panel");
-  await expect(panel).toHaveCSS("transition-duration", /0\.34s/);
+  await expect(panel).toHaveCSS("transition-duration", /0\.42s/);
   await expect(panel).toHaveCSS("transition-timing-function", /cubic-bezier\(0\.16,\s*1,\s*0\.3,\s*1\)/);
   await page.evaluate(() => {
     const node = document.getElementById("layer-panel");
