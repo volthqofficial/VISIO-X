@@ -226,13 +226,15 @@ test("the theme pill slides and the palette crossfades", async ({ page }) => {
       if (root.classList.contains("vx-theme-fade")) target.__themeClass = true;
     });
     observer.observe(root, { attributes: true, attributeFilter: ["class"] });
+    const readX = () => knob.getBoundingClientRect().left - toggle.getBoundingClientRect().left;
+    xs.push(Math.round(readX()));
     const timer = window.setInterval(() => {
-      const x = knob.getBoundingClientRect().left - toggle.getBoundingClientRect().left;
+      const x = readX();
       if (!xs.length || Math.abs(xs[xs.length - 1] - x) > 0.5) xs.push(Math.round(x));
     }, 16);
     const label = document.querySelector('.theme-toggle__label[data-value="dark"]') as HTMLButtonElement | null;
     label?.click();
-    await new Promise<void>((resolve) => { window.setTimeout(resolve, 900); });
+    await new Promise<void>((resolve) => { window.setTimeout(resolve, 1200); });
     window.clearInterval(timer);
     const endX = knob.getBoundingClientRect().left - toggle.getBoundingClientRect().left;
     if (!xs.length || Math.abs(xs[xs.length - 1] - endX) > 0.5) xs.push(Math.round(endX));

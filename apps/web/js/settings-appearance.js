@@ -110,7 +110,12 @@
     if (typeof document.startViewTransition === "function") {
       try {
         themeFade = document.startViewTransition(write);
-        themeFade.finished.then(done, done);
+        global.VisioAppearance.pending = themeFade;
+        var settle = function () {
+          if (global.VisioAppearance.pending === themeFade) global.VisioAppearance.pending = null;
+          done();
+        };
+        themeFade.finished.then(settle, settle);
         return;
       } catch { /* View Transitions can throw if one is already running */ }
     }
@@ -143,6 +148,7 @@
 
   global.VisioAppearance = {
     apply: apply,
+    pending: null,
     resolvedTheme: resolvedTheme,
     manualThemeSupported: function () { return true; },
   };
