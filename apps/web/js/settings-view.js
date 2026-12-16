@@ -393,23 +393,16 @@
       themePrev = value;
       var order = themeOrder();
       var index = order.indexOf(String(value));
-      function paintTheme() {
-        toggle.setAttribute("data-active", String(value));
-        toggle.setAttribute("aria-valuenow", index < 0 ? 1 : index);
-        toggle.setAttribute("aria-valuetext", t("val." + value));
-        var labels = section.querySelectorAll(".theme-toggle__label");
-        var i;
-        for (i = 0; i < labels.length; i += 1) {
-          var selected = labels[i].getAttribute("data-value") === String(value);
-          labels[i].classList.toggle("is-on", selected);
-          labels[i].setAttribute("aria-pressed", selected ? "true" : "false");
-        }
+      toggle.setAttribute("data-active", String(value));
+      toggle.setAttribute("aria-valuenow", index < 0 ? 1 : index);
+      toggle.setAttribute("aria-valuetext", t("val." + value));
+      var labels = section.querySelectorAll(".theme-toggle__label");
+      var i;
+      for (i = 0; i < labels.length; i += 1) {
+        var selected = labels[i].getAttribute("data-value") === String(value);
+        labels[i].classList.toggle("is-on", selected);
+        labels[i].setAttribute("aria-pressed", selected ? "true" : "false");
       }
-      /* The view-transition snapshot is taken before ready. Moving the
-         knob after that lets its transform spring on the live control. */
-      var pending = global.VisioAppearance && global.VisioAppearance.pending;
-      if (pending && pending.ready && typeof pending.ready.then === "function") pending.ready.then(paintTheme, paintTheme);
-      else paintTheme();
       return true;
     }
     var switchEl = section.querySelector('[data-toggle="' + cssAttr(path) + '"]');
