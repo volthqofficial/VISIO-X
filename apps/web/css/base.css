@@ -28,6 +28,12 @@
 * { box-sizing: border-box; }
 
 html, body, #main, .shell { height: 100%; margin: 0; }
+/* The closed section card is translated just below the screen and would
+   otherwise make the document scroll. A pitch or pan must not slide the UI. */
+html, body {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
 
 button, input { font: inherit; color: inherit; }
 
@@ -217,4 +223,34 @@ html[data-motion="off"] .vx-pop.is-in,
 html[data-motion="off"] .vx-pop.is-leaving {
   transform: none;
   transition: opacity 80ms linear;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.38s;
+  animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+}
+html.vx-theme-fade,
+html.vx-theme-fade body,
+html.vx-theme-fade .shell,
+html.vx-theme-fade .sheet,
+html.vx-theme-fade .section-host,
+html.vx-theme-fade .vx-nav,
+html.vx-theme-fade .vx-search,
+html.vx-theme-fade .layer-panel,
+html.vx-theme-fade .settings-view,
+html.vx-theme-fade .profile-view,
+html.vx-theme-fade .you-group,
+html.vx-theme-fade .glass-group,
+html.vx-theme-fade .vx-icon-btn,
+html.vx-theme-fade button {
+  transition: background-color 0.32s ease, color 0.32s ease, border-color 0.32s ease, box-shadow 0.32s ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) { animation-duration: 0s; }
+  html.vx-theme-fade,
+  html.vx-theme-fade body,
+  html.vx-theme-fade .shell,
+  html.vx-theme-fade button { transition: none; }
 }
