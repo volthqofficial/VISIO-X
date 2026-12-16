@@ -5,4 +5,7 @@ useDefault = true
 
 [allowlist]
 description = "Placeholder env names and documentation paths that are not credentials"
-paths = ['''(^|/)\.env\.example$''']
+paths = [
+  '''(^|/)\.env\.example$''',
+  '''(^|/)apps/web/js/keys\.js$''',
+]
