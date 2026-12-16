@@ -288,12 +288,10 @@ html[data-theme-resolved="dark"] .theme-toggle[data-active="auto"] .theme-toggle
   justify-content: center;
   background: linear-gradient(180deg, #fdfaf4, #d8cfc0);
   box-shadow: 0 14px 30px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.95);
-  transform: translate3d(0, 0, 0);
-  transition: transform 0.48s cubic-bezier(0.32, 0.72, 0, 1), background 0.48s ease;
+  transition: left 0.5s cubic-bezier(0.32, 0.72, 0, 1), background 0.5s ease;
 }
-/* 50% and 100% of the knob match the old left offsets (25%+3px and 50%). */
-.theme-toggle[data-active="auto"] .theme-toggle__knob { transform: translate3d(50%, 0, 0); }
-.theme-toggle[data-active="dark"] .theme-toggle__knob { transform: translate3d(100%, 0, 0); }
+.theme-toggle[data-active="auto"] .theme-toggle__knob { left: calc(25% + 3px); }
+.theme-toggle[data-active="dark"] .theme-toggle__knob { left: 50%; }
 .theme-toggle[data-active="dark"] .theme-toggle__knob,
 html[data-theme-resolved="dark"] .theme-toggle[data-active="auto"] .theme-toggle__knob {
   background: linear-gradient(180deg, #4a4038, #0e0c0a);

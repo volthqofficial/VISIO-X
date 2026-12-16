@@ -304,7 +304,7 @@ test("round 4 sections, feed, and layers motion", async ({ page }) => {
       const opacity = Number(getComputedStyle(node).opacity);
       if (opacity > 0.08 && opacity < 0.98) target.__layerMid = opacity;
     }, 16);
-    window.setTimeout(() => window.clearInterval(timer), 8000);
+    window.setTimeout(() => window.clearInterval(timer), 1200);
   });
   await page.getByTestId("layers-button").click();
   await expect.poll(async () => page.evaluate(() => (window as Window & { __layerMid?: number | null }).__layerMid ?? 0)).toBeGreaterThan(0.08);
