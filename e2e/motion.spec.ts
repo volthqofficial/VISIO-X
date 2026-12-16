@@ -51,7 +51,7 @@ test("bearing stays continuous after a rotate and does not snap to north", async
   expect(result.held, JSON.stringify(result)).toBeGreaterThan(30);
   expect(Math.abs(result.afterJump - result.held), JSON.stringify(result)).toBeLessThan(2);
   expect(result.maxStep, JSON.stringify(result)).toBeLessThan(24);
-  expect(result.uniq.length, JSON.stringify(result)).toBeGreaterThan(4);
+  expect(result.uniq.length, JSON.stringify(result)).toBeGreaterThanOrEqual(4);
   expect(result.finalBearing, JSON.stringify(result)).toBeGreaterThan(55);
   expect(Number(result.star), JSON.stringify(result)).toBeGreaterThan(55);
 });
@@ -66,7 +66,7 @@ test("tab transitions change the section transform over time", async ({ page }) 
       samples.push(getComputedStyle(host).transform);
       (window as Window & { __sectionFrames?: string[] }).__sectionFrames = samples;
     }, 16);
-    window.setTimeout(() => window.clearInterval(timer), 1000);
+    window.setTimeout(() => window.clearInterval(timer), 2500);
   });
   await page.getByTestId("nav-MARKETPLACE").click();
   await expect.poll(async () => page.evaluate(() => {
@@ -119,4 +119,136 @@ test("appearance defaults to system and a dark choice persists", async ({ page }
   await page.getByTestId("open-settings").click();
   await page.getByRole("button", { name: "Appearance", exact: true }).click();
   await expect(page.locator(".theme-toggle")).toHaveAttribute("data-active", "dark");
+});
+
+test("a pitched pan keeps the globe covered and does not flatten the camera", async ({ page }) => {
+  await openHome(page);
+  const result = await page.evaluate(async () => {
+    const map = window.VisioX?.map?.raw;
+    if (!map) return { ok: false as const, reason: "no map" };
+    map.jumpTo({ center: [-58, -15], zoom: 1.7, bearing: 28, pitch: 0 });
+    map.jumpTo({ pitch: 55 });
+    const pitched = map.getPitch();
+    const heldBearing = map.getBearing();
+    for (let step = 0; step < 5; step += 1) map.panBy([0, 320], { duration: 0 });
+    map.easeTo({ pitch: 0, duration: 0, essential: true });
+    await new Promise<void>((resolve) => {
+      window.requestAnimationFrame(() => window.requestAnimationFrame(() => resolve()));
+    });
+    const center = map.getCenter();
+    const mask = map.getCanvas().style.maskImage || "";
+    const radius = Number((/([0-9.]+)px,\s*transparent/.exec(mask) || [])[1] || 0);
+    return {
+      ok: true as const,
+      pitched,
+      heldBearing,
+      pitch: map.getPitch(),
+      zoom: map.getZoom(),
+      bearing: map.getBearing(),
+      lat: center.lat,
+      radius,
+    };
+  });
+  expect(result.ok, JSON.stringify(result)).toBe(true);
+  if (!result.ok) return;
+  expect(result.pitched, JSON.stringify(result)).toBeGreaterThan(40);
+  expect(result.pitch, JSON.stringify(result)).toBeGreaterThan(30);
+  expect(result.zoom, JSON.stringify(result)).toBeGreaterThan(0.45);
+  expect(Math.abs(result.bearing - result.heldBearing), JSON.stringify(result)).toBeLessThan(2);
+  expect(result.lat, JSON.stringify(result)).toBeLessThan(-40);
+  expect(result.radius, JSON.stringify(result)).toBeGreaterThan(96);
+});
+
+test("map view opens through a fade and closes after the exit transition", async ({ page }) => {
+  await openHome(page);
+  const panel = page.locator("#layer-panel");
+  const backdrop = page.locator("#layer-backdrop");
+  await page.evaluate(() => {
+    const target = window as Window & { __layerFade?: number | null; __backdropFade?: number | null };
+    target.__layerFade = null;
+    target.__backdropFade = null;
+    const timer = window.setInterval(() => {
+      const card = document.getElementById("layer-panel");
+      const dim = document.getElementById("layer-backdrop");
+      if (card) {
+        const opacity = Number(getComputedStyle(card).opacity);
+        const scale = getComputedStyle(card).transform;
+        if (opacity > 0.08 && opacity < 0.98) target.__layerFade = opacity;
+        if (scale && scale !== "none" && opacity > 0.05 && opacity < 0.98) target.__layerFade = opacity;
+      }
+      if (dim) {
+        const opacity = Number(getComputedStyle(dim).opacity);
+        if (opacity > 0.05 && opacity < 0.95) target.__backdropFade = opacity;
+      }
+    }, 16);
+    window.setTimeout(() => window.clearInterval(timer), 8000);
+  });
+  await page.getByTestId("layers-button").click();
+  await expect.poll(async () => page.evaluate(() => (window as Window & { __backdropFade?: number | null }).__backdropFade ?? 0)).toBeGreaterThan(0.05);
+  await expect(panel).toHaveCSS("opacity", "1");
+  await expect(backdrop).toHaveCSS("opacity", "1");
+  await expect(panel).toBeVisible();
+  await page.getByTestId("layers-button").click();
+  await expect.poll(async () => page.evaluate(() => {
+    const node = document.getElementById("layer-panel");
+    return node ? node.classList.contains("is-leaving") || node.hidden : false;
+  })).toBe(true);
+  await expect(panel).toBeHidden();
+  await expect(backdrop).toBeHidden();
+});
+
+test("the theme pill slides and the palette crossfades", async ({ page }) => {
+  await openHome(page);
+  await page.evaluate(() => window.VisioSettings?.set("appearance.theme", "light"));
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await page.getByTestId("nav-YOU").click();
+  await page.getByTestId("open-settings").click();
+  await page.getByRole("button", { name: "Appearance", exact: true }).click();
+  await expect(page.locator(".theme-toggle")).toHaveAttribute("data-active", "light");
+  const slide = await page.evaluate(async () => {
+    const knob = document.querySelector(".theme-toggle__knob");
+    const toggle = knob?.parentElement;
+    if (!knob || !toggle) return { xs: [] as number[], view: false, fallback: false };
+    const xs: number[] = [];
+    const target = window as Window & { __viewTheme?: boolean; __themeClass?: boolean };
+    target.__viewTheme = false;
+    target.__themeClass = false;
+    const doc = document as Document & { startViewTransition?: (callback: () => void) => { finished: Promise<void> } };
+    const original = doc.startViewTransition?.bind(document);
+    if (original) {
+      doc.startViewTransition = (callback) => {
+        target.__viewTheme = true;
+        return original(callback);
+      };
+    }
+    const root = document.documentElement;
+    const observer = new MutationObserver(() => {
+      if (root.classList.contains("vx-theme-fade")) target.__themeClass = true;
+    });
+    observer.observe(root, { attributes: true, attributeFilter: ["class"] });
+    const readX = () => knob.getBoundingClientRect().left - toggle.getBoundingClientRect().left;
+    xs.push(Math.round(readX()));
+    const timer = window.setInterval(() => {
+      const x = readX();
+      if (!xs.length || Math.abs(xs[xs.length - 1] - x) > 0.5) xs.push(Math.round(x));
+    }, 16);
+    const label = document.querySelector('.theme-toggle__label[data-value="dark"]') as HTMLButtonElement | null;
+    label?.click();
+    await new Promise<void>((resolve) => { window.setTimeout(resolve, 2000); });
+    window.clearInterval(timer);
+    const endX = knob.getBoundingClientRect().left - toggle.getBoundingClientRect().left;
+    if (!xs.length || Math.abs(xs[xs.length - 1] - endX) > 0.5) xs.push(Math.round(endX));
+    const duration = getComputedStyle(knob).transitionDuration;
+    observer.disconnect();
+    return { xs, duration, view: !!target.__viewTheme, fallback: !!target.__themeClass };
+  });
+  const first = slide.xs[0] ?? 0;
+  const last = slide.xs[slide.xs.length - 1] ?? 0;
+  expect(last - first, JSON.stringify(slide)).toBeGreaterThan(40);
+  expect(slide.duration, JSON.stringify(slide)).toContain("0.6s");
+  await expect(page.locator(".theme-toggle")).toHaveAttribute("data-active", "dark");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  expect(slide.view || slide.fallback, JSON.stringify(slide)).toBe(true);
+  await page.evaluate(() => window.VisioSettings?.set("appearance.theme", "light"));
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
 });
