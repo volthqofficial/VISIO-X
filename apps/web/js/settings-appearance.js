@@ -16,6 +16,7 @@
   var seen = new Set();
   var cssomBlocked = false;
   var lastResolved = "";
+  var themeFade = null;
 
   function setting(path, fallback) {
     var value = store ? store.get(path) : undefined;
@@ -78,12 +79,12 @@
     return pref === "auto" ? "en" : pref;
   }
 
-  function apply() {
-    scanStyleSheets();
-    var pref = setting("appearance.theme", "auto");
-    var forced = pref === "light" || pref === "dark" ? pref : null;
-    if (!cssomBlocked) rewriteMediaRules(forced);
-    var theme = resolvedTheme();
+  function motionOn() {
+    if (!setting("appearance.animations", true)) return false;
+    return !(global.matchMedia && global.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  }
+
+  function writeTheme(theme, forced) {
     root.setAttribute("data-theme", theme);
     root.setAttribute("data-theme-resolved", theme);
     root.setAttribute("data-theme-source", forced ? "saved" : "system");
@@ -94,14 +95,60 @@
     root.setAttribute("lang", resolvedLanguage());
     var meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute("content", theme === "light" ? "#F4F6F8" : "#090D12");
-    if (lastResolved && lastResolved !== theme && global.VisioX && global.VisioX.onTheme) {
-      global.VisioX.onTheme(theme);
+  }
+
+  function crossfade(write, done) {
+    if (themeFade && themeFade.skipTransition) {
+      try { themeFade.skipTransition(); } catch { /* a theme change can interrupt the previous fade */ }
+    }
+    themeFade = null;
+    if (!motionOn()) {
+      write();
+      done();
+      return;
+    }
+    if (typeof document.startViewTransition === "function") {
+      try {
+        themeFade = document.startViewTransition(write);
+        global.VisioAppearance.pending = themeFade;
+        var settle = function () {
+          if (global.VisioAppearance.pending === themeFade) global.VisioAppearance.pending = null;
+          done();
+        };
+        themeFade.finished.then(settle, settle);
+        return;
+      } catch { /* View Transitions can throw if one is already running */ }
+    }
+    root.classList.add("vx-theme-fade");
+    global.requestAnimationFrame(function () {
+      write();
+      done();
+      global.setTimeout(function () { root.classList.remove("vx-theme-fade"); }, 420);
+    });
+  }
+
+  function apply() {
+    scanStyleSheets();
+    var pref = setting("appearance.theme", "auto");
+    var forced = pref === "light" || pref === "dark" ? pref : null;
+    if (!cssomBlocked) rewriteMediaRules(forced);
+    var theme = resolvedTheme();
+    var changing = !!(lastResolved && lastResolved !== theme);
+    function notify() {
+      if (changing && global.VisioX && global.VisioX.onTheme) global.VisioX.onTheme(theme);
+    }
+    if (!changing) {
+      writeTheme(theme, forced);
+      lastResolved = theme;
+      return;
     }
     lastResolved = theme;
+    crossfade(function () { writeTheme(theme, forced); }, notify);
   }
 
   global.VisioAppearance = {
     apply: apply,
+    pending: null,
     resolvedTheme: resolvedTheme,
     manualThemeSupported: function () { return true; },
   };

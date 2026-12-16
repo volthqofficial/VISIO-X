@@ -270,17 +270,69 @@
     window.requestAnimationFrame(tick);
   }
 
+  function fadeBackdrop(open) {
+    var el = document.getElementById("layer-backdrop");
+    if (!el) return;
+    if (el._vxHide) {
+      window.clearTimeout(el._vxHide.timer);
+      el.removeEventListener("transitionend", el._vxHide.onEnd);
+      el._vxHide = null;
+    }
+    if (open) {
+      el.hidden = false;
+      el.classList.remove("is-leaving");
+      if (el.classList.contains("is-in")) return;
+      el.classList.remove("is-in");
+      void el.offsetWidth;
+      var stamp = (el._vxEnter || 0) + 1;
+      el._vxEnter = stamp;
+      window.requestAnimationFrame(function () {
+        if (el._vxEnter !== stamp) return;
+        void el.offsetWidth;
+        window.requestAnimationFrame(function () {
+          if (el._vxEnter !== stamp) return;
+          el.classList.add("is-in");
+        });
+      });
+      return;
+    }
+    if (el.hidden) return;
+    el._vxEnter = (el._vxEnter || 0) + 1;
+    el.classList.remove("is-in");
+    el.classList.add("is-leaving");
+    var finished = false;
+    var timer = 0;
+    function finish() {
+      if (finished) return;
+      finished = true;
+      window.clearTimeout(timer);
+      el.removeEventListener("transitionend", onEnd);
+      el.hidden = true;
+      el.classList.remove("is-leaving");
+      el._vxHide = null;
+    }
+    function onEnd(event) {
+      if (event.target !== el || event.propertyName !== "opacity") return;
+      finish();
+    }
+    el.addEventListener("transitionend", onEnd);
+    timer = window.setTimeout(finish, reducedMotion() ? 120 : 480);
+    el._vxHide = { timer: timer, onEnd: onEnd };
+  }
+
   function setLayersOpen(open) {
     var panel = document.getElementById("layer-panel");
     var button = document.getElementById("layers-button");
     if (open) {
       VX.motion.enter(panel);
+      fadeBackdrop(true);
       button.setAttribute("aria-expanded", "true");
       sampleLayers(panel);
     } else {
       VX.motion.leave(panel, function () {
         button.setAttribute("aria-expanded", "false");
       });
+      fadeBackdrop(false);
     }
   }
 
@@ -290,6 +342,7 @@
     setLayersOpen(!open);
   });
   document.getElementById("layers-close").addEventListener("click", function () { setLayersOpen(false); });
+  document.getElementById("layer-backdrop").addEventListener("click", function () { setLayersOpen(false); });
   document.getElementById("view-globe").addEventListener("click", function () {
     VX.map.setProjection("globe", true);
     window.setTimeout(syncYou, 220);
