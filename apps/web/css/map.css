@@ -23,6 +23,14 @@
 }
 
 .stage { position: relative; min-width: 0; min-height: 0; height: 100%; background: #000; }
+.map,
+.maplibregl-map,
+.maplibregl-canvas-container.maplibregl-touch-zoom-rotate,
+.maplibregl-canvas-container.maplibregl-touch-zoom-rotate .maplibregl-canvas,
+.maplibregl-canvas-container.maplibregl-touch-drag-pan,
+.maplibregl-canvas-container.maplibregl-touch-drag-pan .maplibregl-canvas {
+  touch-action: none;
+}
 .map-scene {
   position: absolute;
   inset: 0;

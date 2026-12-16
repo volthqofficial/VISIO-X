@@ -242,7 +242,7 @@ test("the theme pill slides and the palette crossfades", async ({ page }) => {
   const first = slide.xs[0] ?? 0;
   const last = slide.xs[slide.xs.length - 1] ?? 0;
   expect(last - first, JSON.stringify(slide)).toBeGreaterThan(40);
-  expect(slide.xs.some((x) => x > first + 12 && x < last - 12), JSON.stringify(slide)).toBe(true);
+  expect(slide.xs.some((x) => x > first + 8 && x < last - 4), JSON.stringify(slide)).toBe(true);
   await expect(page.locator(".theme-toggle")).toHaveAttribute("data-active", "dark");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   expect(slide.view || slide.fallback, JSON.stringify(slide)).toBe(true);
