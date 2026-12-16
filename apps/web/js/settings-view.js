@@ -308,6 +308,7 @@
     var box = section && section.querySelector("#you-settings");
     if (profile) profile.hidden = false;
     if (box) {
+      box.classList.remove("is-closing");
       box.hidden = true;
       box.innerHTML = "";
     }
@@ -494,6 +495,10 @@
       revealProfile();
       if (done) done();
     }
+    var profile = section && section.querySelector("#you-profile");
+    var box = section && section.querySelector("#you-settings");
+    if (profile) profile.hidden = false;
+    if (box) box.classList.add("is-closing");
     if (tx && typeof tx.exit === "function" && section && section.querySelector(".settings-view")) {
       if (tx.cancel) tx.cancel();
       var settled = false;

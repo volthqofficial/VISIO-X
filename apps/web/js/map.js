@@ -492,9 +492,9 @@
         swap();
         return;
       }
-      canvas.style.transition = "opacity 0.4s cubic-bezier(0.32, 0.72, 0, 1)";
+      canvas.style.transition = "opacity 0.6s cubic-bezier(0.32, 0.72, 0, 1)";
       canvas.style.opacity = "0.01";
-      window.setTimeout(swap, 225);
+      window.setTimeout(swap, 300);
       window.setTimeout(function () {
         if (canvas._vxStyle === token) canvas.style.opacity = "1";
       }, 1600);
