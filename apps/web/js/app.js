@@ -247,6 +247,7 @@
   VX.subscribe(render);
   render();
   if (VX.getState().permission !== "GRANTED") VX.loadDiscovery("GLOBAL");
+  if (VX.geocore && VX.geocore.connect) VX.geocore.connect();
 
   function sampleLayers(panel) {
     var start = performance.now();

@@ -28,6 +28,14 @@ export default tseslint.config(
     },
   },
   {
+    files: ["services/geocore/*.js"],
+    languageOptions: {
+      globals: {
+        ...globals.node,
+      },
+    },
+  },
+  {
     files: ["apps/web/**/*.js"],
     languageOptions: {
       globals: {

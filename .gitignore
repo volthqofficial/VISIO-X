@@ -17,6 +17,7 @@ blob-report/
 .env
 .env.*
 !.env.example
+services/geocore/.env
 *.pem
 *.key
 *.p12
