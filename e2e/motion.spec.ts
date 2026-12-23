@@ -16,6 +16,7 @@ async function openHome(page: Page): Promise<void> {
 test("bearing stays continuous after a rotate and does not snap to north", async ({ page }) => {
   await openHome(page);
   await expect(page.getByTestId("map")).toHaveAttribute("data-projection", "globe");
+  await page.waitForFunction(() => window.VisioX?.map?.raw?.loaded());
   const result = await page.evaluate(async () => {
     const map = window.VisioX?.map?.raw;
     if (!map) return { ok: false as const, reason: "no map" };

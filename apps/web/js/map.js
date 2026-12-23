@@ -603,6 +603,9 @@
         if (document.documentElement.scrollTop) document.documentElement.scrollTop = 0;
       }
       window.addEventListener("scroll", lockPageScroll, true);
+      window.addEventListener("pointerdown", lockPageScroll, true);
+      window.setTimeout(lockPageScroll, 0);
+      window.setTimeout(lockPageScroll, 400);
       map.on("load", function () {
         lockPageScroll();
         var loadedCenter = map.getCenter();

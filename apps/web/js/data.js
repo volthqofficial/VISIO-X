@@ -209,10 +209,8 @@
             data: { type: "FeatureCollection", features: [] },
           },
           lights: {
-            type: "raster",
-            tiles: ["https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_Black_Marble/default/2016-01-01/GoogleMapsCompatible_Level8/{z}/{y}/{x}.png"],
-            tileSize: 256,
-            maxzoom: 8,
+            type: "geojson",
+            data: { type: "FeatureCollection", features: [] },
             attribution: "NASA GIBS VIIRS Black Marble",
           },
         },
@@ -230,16 +228,10 @@
           { id: "satellite", type: "raster", source: "satellite", paint: { "raster-fade-duration": 180 } },
           { id: "labels", type: "raster", source: "labels", paint: { "raster-fade-duration": 180, "raster-opacity": 1 } },
           {
-            id: "night-lights",
-            type: "raster",
-            source: "lights",
-            layout: { visibility: "none" },
-            paint: { "raster-opacity": 0.92, "raster-fade-duration": 180 },
-          },
-          {
             id: "night-shade",
             type: "fill",
             source: "night",
+            layout: { visibility: "none" },
             paint: { "fill-color": "#020617", "fill-opacity": 0.42 },
           },
           {
