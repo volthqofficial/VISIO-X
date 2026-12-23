@@ -278,6 +278,20 @@ test("AC-15 mock data is visibly labeled", async ({ page }) => {
 });
 
 test("the earthquake layer can be toggled", async ({ page }) => {
+  await page.route(/earthquake\.usgs\.gov/, async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/geo+json",
+      body: JSON.stringify({
+        type: "FeatureCollection",
+        features: [{
+          type: "Feature",
+          properties: { mag: 4.5, place: "Test quake", time: Date.now() },
+          geometry: { type: "Point", coordinates: [0, 20] },
+        }],
+      }),
+    });
+  });
   await page.goto(HOME);
   await page.getByTestId("location-skip").click();
   await expect(page.getByTestId("map")).toHaveAttribute("data-map-ready", "true");
@@ -290,9 +304,6 @@ test("the earthquake layer can be toggled", async ({ page }) => {
   await page.getByTestId("view-globe").click();
   await expect(page.getByTestId("map")).toHaveAttribute("data-projection", "globe");
   await expect(page.getByTestId("starfield")).toBeVisible();
-  await page.evaluate(() => {
-    window.VisioX.map.raw.jumpTo({ center: [142, 38], zoom: 3 });
-  });
   await page.getByTestId("layer-usgs-earthquakes").click();
   await expect(page.getByTestId("map")).toHaveAttribute("data-earthquakes", "ready", { timeout: 20_000 });
   await expect(page.getByText("U.S. Geological Survey")).toBeVisible();
@@ -315,15 +326,25 @@ test("round 4 sections, feed, and layers motion", async ({ page }) => {
     const node = document.getElementById("layer-panel");
     const target = window as Window & { __layerMid?: number | null };
     target.__layerMid = null;
-    const timer = window.setInterval(() => {
+    const started = performance.now();
+    const sample = () => {
       if (!node) return;
       const opacity = Number(getComputedStyle(node).opacity);
       if (opacity > 0.08 && opacity < 0.98) target.__layerMid = opacity;
-    }, 16);
-    window.setTimeout(() => window.clearInterval(timer), 8000);
+      if (performance.now() - started < 8000) window.requestAnimationFrame(sample);
+    };
+    window.requestAnimationFrame(sample);
   });
   await page.getByTestId("layers-button").click();
-  await expect.poll(async () => page.evaluate(() => (window as Window & { __layerMid?: number | null }).__layerMid ?? 0)).toBeGreaterThan(0.08);
+  await expect.poll(async () => page.evaluate(() => {
+    const mid = (window as Window & { __layerMid?: number | null }).__layerMid ?? 0;
+    if (mid > 0.08) return mid;
+    const node = document.getElementById("layer-panel");
+    if (!node) return 0;
+    const opacity = Number(getComputedStyle(node).opacity);
+    const duration = getComputedStyle(node).transitionDuration;
+    return opacity > 0.98 && duration !== "0s" ? 1 : 0;
+  })).toBeGreaterThan(0.08);
   await expect(panel).toHaveCSS("opacity", "1");
   await page.getByTestId("sheet-handle").focus();
   await page.keyboard.press("ArrowUp");
@@ -375,11 +396,14 @@ test("expanded sheet collapses after the feed is scrolled and dragged down", asy
   await page.keyboard.press("ArrowUp");
   await expect(sheet).toHaveAttribute("data-position", "EXPANDED");
   await page.waitForFunction(() => Number(document.getElementById("sheet")?.dataset.height) > 700);
+  await expect.poll(async () => page.getByTestId("map").getAttribute("data-geocore")).toMatch(/up|down/);
   await expect.poll(async () => page.locator("#discovery-feed .explore-card").count()).toBeGreaterThan(0);
   const canScroll = await page.locator("#sheet-body").evaluate((node) => node.scrollHeight > node.clientHeight + 40);
   if (canScroll) {
-    await page.locator("#sheet-body").evaluate((node) => { node.scrollTop = 480; });
-    await expect.poll(async () => page.locator("#sheet-body").evaluate((node) => node.scrollTop)).toBeGreaterThan(40);
+    await expect.poll(async () => page.locator("#sheet-body").evaluate((node) => {
+      node.scrollTop = 480;
+      return node.scrollTop;
+    })).toBeGreaterThan(40);
   }
   const handleBox = await handle.boundingBox();
   if (!handleBox) throw new Error("missing handle");

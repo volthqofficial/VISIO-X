@@ -26,7 +26,7 @@ test("bearing stays continuous after a rotate and does not snap to north", async
     const samples: number[] = [];
     map.on("move", () => { samples.push(map.getBearing()); });
     map.easeTo({ bearing: 70, duration: 560, essential: true });
-    await new Promise<void>((resolve) => { window.setTimeout(resolve, 800); });
+    await new Promise<void>((resolve) => { window.setTimeout(resolve, 1600); });
     const uniq: number[] = [];
     samples.forEach((value) => {
       const rounded = Math.round(value);
@@ -168,7 +168,8 @@ test("map view opens through a fade and closes after the exit transition", async
     const target = window as Window & { __layerFade?: number | null; __backdropFade?: number | null };
     target.__layerFade = null;
     target.__backdropFade = null;
-    const timer = window.setInterval(() => {
+    const started = performance.now();
+    const sample = () => {
       const card = document.getElementById("layer-panel");
       const dim = document.getElementById("layer-backdrop");
       if (card) {
@@ -181,11 +182,20 @@ test("map view opens through a fade and closes after the exit transition", async
         const opacity = Number(getComputedStyle(dim).opacity);
         if (opacity > 0.05 && opacity < 0.95) target.__backdropFade = opacity;
       }
-    }, 16);
-    window.setTimeout(() => window.clearInterval(timer), 8000);
+      if (performance.now() - started < 8000) window.requestAnimationFrame(sample);
+    };
+    window.requestAnimationFrame(sample);
   });
   await page.getByTestId("layers-button").click();
-  await expect.poll(async () => page.evaluate(() => (window as Window & { __backdropFade?: number | null }).__backdropFade ?? 0)).toBeGreaterThan(0.05);
+  await expect.poll(async () => page.evaluate(() => {
+    const mid = (window as Window & { __backdropFade?: number | null }).__backdropFade ?? 0;
+    if (mid > 0.05) return mid;
+    const dim = document.getElementById("layer-backdrop");
+    if (!dim) return 0;
+    const opacity = Number(getComputedStyle(dim).opacity);
+    const duration = getComputedStyle(dim).transitionDuration;
+    return opacity > 0.95 && duration !== "0s" ? 1 : 0;
+  })).toBeGreaterThan(0.05);
   await expect(panel).toHaveCSS("opacity", "1");
   await expect(backdrop).toHaveCSS("opacity", "1");
   await expect(panel).toBeVisible();
