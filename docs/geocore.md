@@ -70,3 +70,9 @@ UNVERIFIED adapters still make one small request, but the path should be checked
 `apps/web` calls `http://localhost:8787` unless `localStorage["visiox-geocore-url"]` is set. A request with no latitude or longitude uses San Juan (18.4655, -66.1057). The page reads the live map center and bounds, and asks again about 600ms after the map stops moving. Repeated views are cached for 10 minutes. Each provider call from the page waits about 10 seconds. The gateway itself waits 12 seconds. A non-2xx upstream response is `ok: false`.
 
 If the gateway is down, the page keeps the mock feed, the MOCK DATA tag, and the existing “not connected” line. If it is up, earthquake toggles use the gateway first, live points are drawn for EONET, GDACS, FIRMS, OpenAQ, charging stations, and TomTom, and the discovery row uses those live titles. The MOCK DATA tag stays hidden while those live rows are showing. Place search uses GeoNames and flies to the tapped result. If GeoNames returns nothing, search falls back to the mock catalog.
+
+### Direct browser calls (no gateway)
+
+By the founder's explicit decision, after being warned of the risk, the keys the page needs for direct calls are committed in `apps/web/js/keys.js` (`window.VISIOX_KEYS`), and the repository stays public. Anyone can read them. Only `NASA_FIRMS_MAP_KEY`, `OPENAQ_API_KEY`, `OCM_API_KEY`, `TOMTOM_API_KEY`, and `GEONAMES_USERNAME` are included. Login-only secrets are not.
+
+When `GET /health` on the gateway fails, `apps/web/js/geocore.js` calls EONET, GDACS, FIRMS, OpenAQ, Open Charge Map, TomTom, USGS earthquakes, and GeoNames search directly from the browser, using the same response shape as the gateway. Providers that fail, or that the browser blocks, keep the mock fallback. If no direct data arrives, the page marks itself down as before. When the gateway answers, the page still uses the gateway.
