@@ -3,9 +3,9 @@
   --vx-map-land: #15191e;
   --vx-map-coastline: #3a414a;
   --vx-map-label: #8b939c;
-  --vx-map-earthquake-minor: #F5A524;
-  --vx-map-earthquake-moderate: #F5A524;
-  --vx-map-earthquake-major: #F5A524;
+  --vx-map-earthquake-minor: #F59E0B;
+  --vx-map-earthquake-moderate: #F59E0B;
+  --vx-map-earthquake-major: #F59E0B;
   --vx-map-user-location: #d7dbe0;
   --vx-map-selected: #f4f6f8;
 }
@@ -15,9 +15,9 @@
   --vx-map-land: #e7e9ec;
   --vx-map-coastline: #b7bcc3;
   --vx-map-label: #5c6570;
-  --vx-map-earthquake-minor: #F5A524;
-  --vx-map-earthquake-moderate: #F5A524;
-  --vx-map-earthquake-major: #F5A524;
+  --vx-map-earthquake-minor: #F59E0B;
+  --vx-map-earthquake-moderate: #F59E0B;
+  --vx-map-earthquake-major: #F59E0B;
   --vx-map-user-location: #3a414a;
   --vx-map-selected: #121418;
 }
@@ -68,6 +68,11 @@ body[data-section-open="1"]:not([data-layout="desktop"]) .map-dim {
 .map { position: absolute; inset: 0; z-index: 1; background: transparent; }
 .maplibregl-map { background: transparent; }
 
+.vx-pitch-btn {
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+}
 .map-controls {
   position: absolute;
   z-index: 5;
@@ -175,19 +180,23 @@ body[data-section-open="1"]:not([data-layout="desktop"]) .map-dim {
   height: 8px;
   border-radius: 50%;
   flex: 0 0 auto;
-  background: rgba(255, 255, 255, 0.22);
+  background: var(--layer-swatch, rgba(255, 255, 255, 0.22));
   box-shadow: none;
 }
-:root[data-theme="light"] .layer-panel .layer-toggle::after {
-  background: rgba(0, 0, 0, 0.18);
-}
+.layer-panel #layer-usgs { --layer-swatch: #F59E0B; }
+.layer-panel #layer-eonet { --layer-swatch: #EF4444; }
+.layer-panel #layer-gdacs { --layer-swatch: #EC4899; }
+.layer-panel #layer-firms { --layer-swatch: #F97316; }
+.layer-panel #layer-ocm { --layer-swatch: #10B981; }
+.layer-panel #layer-tomtom { --layer-swatch: #06B6D4; }
+.layer-panel #layer-openaq { --layer-swatch: #A855F7; }
 .layer-panel .layer-toggle[aria-pressed="true"] {
-  background: rgba(245, 165, 36, 0.16);
+  background: color-mix(in srgb, var(--layer-swatch, #F59E0B) 18%, transparent);
   box-shadow: none;
 }
 .layer-panel .layer-toggle[aria-pressed="true"]::after {
-  background: #F5A524;
-  box-shadow: 0 0 8px rgba(245, 165, 36, 0.55);
+  background: var(--layer-swatch, #F59E0B);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--layer-swatch, #F59E0B) 55%, transparent);
 }
 .layer-panel button:disabled { color: var(--fg-subtle); }
 .layer-panel.vx-pop { transform: translate3d(0, 16px, 0) scale(0.92); }

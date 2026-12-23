@@ -194,6 +194,27 @@
             maxzoom: 15,
             attribution: "Terrain Tiles on AWS, from public elevation data",
           },
+          poles: {
+            type: "geojson",
+            data: {
+              type: "FeatureCollection",
+              features: [
+                { type: "Feature", properties: { pole: "arctic" }, geometry: { type: "Polygon", coordinates: [[[-180, 84.5], [180, 84.5], [180, 90], [-180, 90], [-180, 84.5]]] } },
+                { type: "Feature", properties: { pole: "antarctic" }, geometry: { type: "Polygon", coordinates: [[[-180, -90], [180, -90], [180, -84.5], [-180, -84.5], [-180, -90]]] } },
+              ],
+            },
+          },
+          night: {
+            type: "geojson",
+            data: { type: "FeatureCollection", features: [] },
+          },
+          lights: {
+            type: "raster",
+            tiles: ["https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_Black_Marble/default/2016-01-01/GoogleMapsCompatible_Level8/{z}/{y}/{x}.png"],
+            tileSize: 256,
+            maxzoom: 8,
+            attribution: "NASA GIBS VIIRS Black Marble",
+          },
         },
         sky: {
           "sky-color": "#061018",
@@ -208,11 +229,38 @@
           { id: "background", type: "background", paint: { "background-color": water } },
           { id: "satellite", type: "raster", source: "satellite", paint: { "raster-fade-duration": 180 } },
           { id: "labels", type: "raster", source: "labels", paint: { "raster-fade-duration": 180, "raster-opacity": 1 } },
+          {
+            id: "night-lights",
+            type: "raster",
+            source: "lights",
+            layout: { visibility: "none" },
+            paint: { "raster-opacity": 0.92, "raster-fade-duration": 180 },
+          },
+          {
+            id: "night-shade",
+            type: "fill",
+            source: "night",
+            paint: { "fill-color": "#020617", "fill-opacity": 0.42 },
+          },
+          {
+            id: "polar-arctic",
+            type: "fill",
+            source: "poles",
+            filter: ["==", ["get", "pole"], "arctic"],
+            paint: { "fill-color": "#1c4e78", "fill-opacity": 0.96 },
+          },
+          {
+            id: "polar-antarctic",
+            type: "fill",
+            source: "poles",
+            filter: ["==", ["get", "pole"], "antarctic"],
+            paint: { "fill-color": "#e8eef2", "fill-opacity": 0.96 },
+          },
         ],
       };
     },
     quakeColor: function () {
-      return css("--vx-map-earthquake-minor") || "#F5A524";
+      return css("--vx-map-earthquake-minor") || "#F59E0B";
     },
     earthquakes: function () {
       if (typeof navigator !== "undefined" && navigator.onLine === false) return Promise.reject(offline());

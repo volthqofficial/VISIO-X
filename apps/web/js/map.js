@@ -336,6 +336,166 @@
     }
   }
 
+  function sunPoint(date) {
+    var rad = Math.PI / 180;
+    var start = Date.UTC(date.getUTCFullYear(), 0, 0);
+    var day = (date.getTime() - start) / 86400000;
+    var gamma = (2 * Math.PI / 365) * (day - 1 + (date.getUTCHours() - 12) / 24);
+    var eqtime = 229.18 * (0.000075 + 0.001868 * Math.cos(gamma) - 0.032077 * Math.sin(gamma) - 0.014615 * Math.cos(2 * gamma) - 0.040849 * Math.sin(2 * gamma));
+    var decl = 0.006918 - 0.399912 * Math.cos(gamma) + 0.070257 * Math.sin(gamma) - 0.006758 * Math.cos(2 * gamma) + 0.000907 * Math.sin(2 * gamma) - 0.002697 * Math.cos(3 * gamma) + 0.00148 * Math.sin(3 * gamma);
+    var minutes = date.getUTCHours() * 60 + date.getUTCMinutes() + date.getUTCSeconds() / 60;
+    var lng = -15 * ((minutes + eqtime) / 60 - 12);
+    if (lng < -180) lng += 360;
+    if (lng > 180) lng -= 360;
+    return { lat: decl / rad, lng: lng };
+  }
+
+  function nightPolygon(date) {
+    var sun = sunPoint(date || new Date());
+    var ring = [];
+    var lat1 = sun.lat * Math.PI / 180;
+    var lng1 = sun.lng * Math.PI / 180;
+    for (var i = 0; i <= 72; i += 1) {
+      var bearing = (i / 72) * Math.PI * 2;
+      var lat2 = Math.asin(Math.sin(lat1) * Math.cos(Math.PI / 2) + Math.cos(lat1) * Math.sin(Math.PI / 2) * Math.cos(bearing));
+      var lng2 = lng1 + Math.atan2(Math.sin(bearing) * Math.sin(Math.PI / 2) * Math.cos(lat1), Math.cos(Math.PI / 2) - Math.sin(lat1) * Math.sin(lat2));
+      ring.push([((lng2 * 180 / Math.PI + 540) % 360) - 180, lat2 * 180 / Math.PI]);
+    }
+    return { type: "FeatureCollection", features: [{ type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [ring] } }] };
+  }
+
+  function isNight(lat, lng, sun) {
+    var rad = Math.PI / 180;
+    var p1 = lat * rad;
+    var p2 = sun.lat * rad;
+    var dl = (lng - sun.lng) * rad;
+    var cos = Math.sin(p1) * Math.sin(p2) + Math.cos(p1) * Math.cos(p2) * Math.cos(dl);
+    return cos < 0;
+  }
+
+  var lightsBuilt = false;
+  function maskNightLights() {
+    if (!map || lightsBuilt || document.documentElement.getAttribute("data-theme") === "light") return;
+    lightsBuilt = true;
+    var z = 1;
+    var n = 2;
+    var canvas = document.createElement("canvas");
+    canvas.width = 256 * n;
+    canvas.height = 256 * n;
+    var ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    var pending = n * n;
+    var sun = sunPoint(new Date());
+    function finishOne() {
+      pending -= 1;
+      if (pending > 0 || !map) return;
+      var image = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      var pixels = image.data;
+      for (var y = 0; y < canvas.height; y += 1) {
+        var merc = Math.PI * (1 - 2 * (y + 0.5) / canvas.height);
+        var lat = Math.atan(Math.sinh(merc)) * 180 / Math.PI;
+        for (var x = 0; x < canvas.width; x += 1) {
+          var lng = (x + 0.5) / canvas.width * 360 - 180;
+          var i = (y * canvas.width + x) * 4;
+          if (!isNight(lat, lng, sun) || pixels[i] + pixels[i + 1] + pixels[i + 2] < 28) pixels[i + 3] = 0;
+        }
+      }
+      ctx.putImageData(image, 0, 0);
+      var flat = document.createElement("canvas");
+      flat.width = 360;
+      flat.height = 180;
+      var flatCtx = flat.getContext("2d");
+      if (!flatCtx) return;
+      var out = flatCtx.createImageData(flat.width, flat.height);
+      for (var fy = 0; fy < flat.height; fy += 1) {
+        var flatLat = 85.0511 - (fy + 0.5) / flat.height * 170.1022;
+        var mercY = (1 - Math.log(Math.tan(Math.PI / 4 + flatLat * Math.PI / 360)) / Math.PI) / 2;
+          var sampleY = Math.max(0, Math.min(canvas.height - 1, Math.floor(mercY * canvas.height)));
+        for (var fx = 0; fx < flat.width; fx += 1) {
+          var sampleX = Math.floor((fx + 0.5) / flat.width * canvas.width);
+          var si = (sampleY * canvas.width + sampleX) * 4;
+          var di = (fy * flat.width + fx) * 4;
+          out.data[di] = pixels[si];
+          out.data[di + 1] = pixels[si + 1];
+          out.data[di + 2] = pixels[si + 2];
+          out.data[di + 3] = pixels[si + 3];
+        }
+      }
+      flatCtx.putImageData(out, 0, 0);
+      var url = flat.toDataURL("image/png");
+      var shade = document.createElement("canvas");
+      shade.width = 360;
+      shade.height = 180;
+      var shadeCtx = shade.getContext("2d");
+      if (shadeCtx) {
+        var shadeImage = shadeCtx.createImageData(shade.width, shade.height);
+        for (var sy = 0; sy < shade.height; sy += 1) {
+          var shadeLat = 85.0511 - (sy + 0.5) / shade.height * 170.1022;
+          for (var sx = 0; sx < shade.width; sx += 1) {
+            var shadeLng = (sx + 0.5) / shade.width * 360 - 180;
+            var shadeIndex = (sy * shade.width + sx) * 4;
+            var rad = Math.PI / 180;
+            var cos = Math.sin(shadeLat * rad) * Math.sin(sun.lat * rad) + Math.cos(shadeLat * rad) * Math.cos(sun.lat * rad) * Math.cos((shadeLng - sun.lng) * rad);
+            var night = Math.max(0, Math.min(1, (0.08 - cos) / 0.22));
+            shadeImage.data[shadeIndex] = 2;
+            shadeImage.data[shadeIndex + 1] = 6;
+            shadeImage.data[shadeIndex + 2] = 23;
+            shadeImage.data[shadeIndex + 3] = Math.round(night * 150);
+          }
+        }
+        shadeCtx.putImageData(shadeImage, 0, 0);
+      }
+      var shadeUrl = shade.toDataURL("image/png");
+      var coordinates = [[-180, 85.0511], [180, 85.0511], [180, -85.0511], [-180, -85.0511]];
+      try {
+        if (map.getSource("lights-mask")) map.getSource("lights-mask").updateImage({ url: url, coordinates: coordinates });
+        else {
+          map.addSource("lights-mask", { type: "image", url: url, coordinates: coordinates });
+          map.addLayer({ id: "night-lights-mask", type: "raster", source: "lights-mask", paint: { "raster-opacity": 0.95, "raster-fade-duration": 0 } });
+        }
+        if (map.getSource("night-mask")) map.getSource("night-mask").updateImage({ url: shadeUrl, coordinates: coordinates });
+        else {
+          map.addSource("night-mask", { type: "image", url: shadeUrl, coordinates: coordinates });
+          map.addLayer({ id: "night-shade-mask", type: "raster", source: "night-mask", paint: { "raster-opacity": 1, "raster-fade-duration": 0 } }, "night-lights-mask");
+        }
+        if (map.getLayer("night-lights")) map.setLayoutProperty("night-lights", "visibility", "none");
+        if (map.getLayer("night-shade")) map.setLayoutProperty("night-shade", "visibility", "none");
+        var hideNow = document.documentElement.getAttribute("data-theme") === "light" || map.getZoom() > 6;
+        if (map.getLayer("night-lights-mask")) map.setLayoutProperty("night-lights-mask", "visibility", hideNow ? "none" : "visible");
+        if (map.getLayer("night-shade-mask")) map.setLayoutProperty("night-shade-mask", "visibility", hideNow ? "none" : "visible");
+      } catch { /* the style may have changed while tiles arrived */ }
+    }
+    for (var ty = 0; ty < n; ty += 1) {
+      for (var tx = 0; tx < n; tx += 1) {
+        (function (tileX, tileY) {
+          var img = new Image();
+          img.crossOrigin = "anonymous";
+          img.onload = function () {
+            ctx.drawImage(img, tileX * 256, tileY * 256);
+            finishOne();
+          };
+          img.onerror = finishOne;
+          img.src = "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_Black_Marble/default/2016-01-01/GoogleMapsCompatible_Level8/" + z + "/" + tileY + "/" + tileX + ".png";
+        })(tx, ty);
+      }
+    }
+  }
+
+  function syncNight() {
+    if (!map || !map.getSource("night")) return;
+    var light = document.documentElement.getAttribute("data-theme") === "light";
+    var close = map.getZoom() > 6;
+    var hide = light || close;
+    try {
+      map.getSource("night").setData(nightPolygon(new Date()));
+      if (map.getLayer("night-shade")) map.setLayoutProperty("night-shade", "visibility", "none");
+      if (map.getLayer("night-lights")) map.setLayoutProperty("night-lights", "visibility", "none");
+      if (map.getLayer("night-lights-mask")) map.setLayoutProperty("night-lights-mask", "visibility", hide ? "none" : "visible");
+      if (map.getLayer("night-shade-mask")) map.setLayoutProperty("night-shade-mask", "visibility", hide ? "none" : "visible");
+      if (!hide) window.setTimeout(maskNightLights, 20000);
+    } catch { /* style can reload while the terminator updates */ }
+  }
+
   function applyTerrain() {
     if (!map || !map.setTerrain) return;
     try {
@@ -398,10 +558,10 @@
         source: "quakes",
         paint: {
           "circle-radius": ["interpolate", ["linear"], ["coalesce", ["get", "mag"], 2.5], 2, 3.5, 5, 7, 7, 12],
-          "circle-color": "#F5A524",
+          "circle-color": "#F59E0B",
           "circle-opacity": 0.95,
           "circle-stroke-width": ["interpolate", ["linear"], ["coalesce", ["get", "mag"], 2.5], 2, 4, 7, 9],
-          "circle-stroke-color": "rgba(245, 165, 36, 0.38)",
+          "circle-stroke-color": "rgba(245, 158, 11, 0.38)",
           "circle-stroke-opacity": 0.9,
         },
       });
@@ -453,17 +613,20 @@
         stableCenter = { lng: loadedCenter.lng, lat: loadedCenter.lat };
         commitProjection();
         applyTerrain();
+        syncNight();
         collapseAttribution();
         orientStars();
         setReady(true);
       });
       map.on("move", orientStars);
+      map.on("zoomend", syncNight);
       map.on("rotate", orientStars);
       map.on("pitch", function () {
         orientStars();
         applyTerrain();
       });
       map.on("resize", collapseAttribution);
+      window.setInterval(syncNight, 60000);
       map.on("click", function (event) {
         if (document.body.dataset.sectionOpen === "1") return;
         var original = event && event.originalEvent;
@@ -500,6 +663,21 @@
       if (!previous || previous.results !== state.results || previous.selectedId !== state.selectedId) renderPlaces(state);
       if (!previous || previous.userLocation !== state.userLocation) renderUser(state);
     },
+    syncTheme: function () {
+      if (!map) return;
+      var water = color("--vx-map-water", "#07090c");
+      try {
+        if (map.getLayer("background")) map.setPaintProperty("background", "background-color", water);
+      } catch { /* style is between reloads */ }
+      syncNight();
+    },
+    setTilt: function (on) {
+      if (!map) return;
+      var pitch = on ? 55 : 0;
+      var reduce = reducedMotion.matches || document.documentElement.getAttribute("data-motion") === "off";
+      if (reduce) map.jumpTo({ pitch: pitch });
+      else map.easeTo({ pitch: pitch, duration: 700, essential: true });
+    },
     restyle: function () {
       if (!map) return;
       var canvas = map.getCanvas();
@@ -511,8 +689,10 @@
         map.setStyle(VX.data.style());
         map.once("style.load", function () {
           if (canvas._vxStyle !== token) return;
+          lightsBuilt = false;
           commitProjection();
           applyTerrain();
+          syncNight();
           if (quakeOn) ensureQuakes();
           if (!reduce) window.requestAnimationFrame(function () { canvas.style.opacity = "1"; });
         });

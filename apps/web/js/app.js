@@ -243,7 +243,11 @@
   VX.search.start();
   VX.location.start();
   VX.map.start(VX.getState());
-  VX.onTheme = function () { VX.map.restyle(); syncYou(); };
+  VX.onTheme = function () {
+    if (VX.map && VX.map.syncTheme) VX.map.syncTheme();
+    else if (VX.map) VX.map.restyle();
+    syncYou();
+  };
   VX.subscribe(render);
   render();
   if (VX.getState().permission !== "GRANTED") VX.loadDiscovery("GLOBAL");
@@ -351,6 +355,14 @@
   document.getElementById("view-mercator").addEventListener("click", function () {
     VX.map.setProjection("mercator", true);
     window.setTimeout(syncYou, 220);
+  });
+  document.getElementById("pitch-toggle").addEventListener("click", function () {
+    var button = document.getElementById("pitch-toggle");
+    var on = button.getAttribute("aria-pressed") !== "true";
+    button.setAttribute("aria-pressed", on ? "true" : "false");
+    button.textContent = on ? "2D" : "3D";
+    button.setAttribute("aria-label", on ? "2D view" : "3D view");
+    if (VX.map && VX.map.setTilt) VX.map.setTilt(on);
   });
   document.getElementById("layer-usgs").addEventListener("click", toggleQuakes);
   document.querySelectorAll("[data-live-layer]").forEach(function (button) {

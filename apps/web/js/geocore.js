@@ -9,12 +9,12 @@
   var CACHE_MS = 10 * 60 * 1000;
   var LIVE_LAYERS = ["eonet", "gdacs", "firms", "openaq", "ocm", "tomtom"];
   var LAYER_COLOR = {
-    eonet: "#7eb6ff",
-    gdacs: "#e05a33",
-    firms: "#ff7a18",
-    openaq: "#3ddc97",
-    ocm: "#39a9ff",
-    tomtom: "#c084fc",
+    eonet: "#EF4444",
+    gdacs: "#EC4899",
+    firms: "#F97316",
+    openaq: "#A855F7",
+    ocm: "#10B981",
+    tomtom: "#06B6D4",
   };
   var memory = {};
   var pending = {};
@@ -432,6 +432,48 @@
     }
   }
 
+  function trafficUrl() {
+    var keys = window.VISIOX_KEYS || {};
+    var key = keys.TOMTOM_API_KEY ? String(keys.TOMTOM_API_KEY) : "";
+    return "https://api.tomtom.com/traffic/map/4/tile/flow/relative0/{z}/{x}/{y}.png?key=" + encodeURIComponent(key);
+  }
+
+  function showTraffic() {
+    var raw = VX.map && VX.map.raw;
+    if (!raw || !raw.isStyleLoaded || !raw.isStyleLoaded()) {
+      if (raw) raw.once("idle", showTraffic);
+      return;
+    }
+    try {
+      if (!raw.getSource("tomtom-flow")) {
+        raw.addSource("tomtom-flow", {
+          type: "raster",
+          tiles: [trafficUrl()],
+          tileSize: 256,
+          maxzoom: 22,
+          attribution: "Traffic © TomTom",
+        });
+      }
+      if (!raw.getLayer("tomtom-flow")) {
+        raw.addLayer({
+          id: "tomtom-flow",
+          type: "raster",
+          source: "tomtom-flow",
+          paint: { "raster-opacity": 0.9, "raster-fade-duration": 180 },
+        });
+      }
+    } catch { /* traffic tiles stay off if the style is not ready */ }
+  }
+
+  function clearTraffic() {
+    var raw = VX.map && VX.map.raw;
+    if (!raw) return;
+    try {
+      if (raw.getLayer("tomtom-flow")) raw.removeLayer("tomtom-flow");
+      if (raw.getSource("tomtom-flow")) raw.removeSource("tomtom-flow");
+    } catch { /* style may have reloaded */ }
+  }
+
   function clearLayer(provider) {
     delete pending[provider];
     var raw = VX.map && VX.map.raw;
@@ -547,7 +589,10 @@
     var raw = VX.map && VX.map.raw;
     if (!raw || bound) return;
     bound = true;
-    raw.on("style.load", flush);
+    raw.on("style.load", function () {
+      flush();
+      if (enabled.tomtom) showTraffic();
+    });
     raw.on("idle", flush);
     raw.on("moveend", function () {
       window.clearTimeout(moveTimer);
@@ -600,8 +645,10 @@
       enabled[provider] = !!on;
       if (!on) {
         clearLayer(provider);
+        if (provider === "tomtom") clearTraffic();
         return;
       }
+      if (provider === "tomtom") showTraffic();
       var cached = recall(cacheKey(provider, view()));
       if (cached) {
         draw(provider, cached);
