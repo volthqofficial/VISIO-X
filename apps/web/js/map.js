@@ -75,13 +75,13 @@
   var lastDisc = null;
 
   var GLOBE_SKY = {
-    "sky-color": "#000000",
-    "horizon-color": "#14181c",
-    "fog-color": "#07090c",
-    "fog-ground-blend": 0.1,
-    "horizon-fog-blend": 0.18,
-    "sky-horizon-blend": 0.3,
-    "atmosphere-blend": 0.12,
+    "sky-color": "#02060c",
+    "horizon-color": "#8ec5ff",
+    "fog-color": "#0a1c30",
+    "fog-ground-blend": 0.06,
+    "horizon-fog-blend": 0.5,
+    "sky-horizon-blend": 0.75,
+    "atmosphere-blend": 0.9,
   };
   var FLAT_SKY = {
     "sky-color": "#07090c",
@@ -336,6 +336,20 @@
     }
   }
 
+  function applyTerrain() {
+    if (!map || !map.setTerrain) return;
+    try {
+      if (!map.getSource("terrain")) return;
+      if (map.getPitch() < 5) {
+        if (map.getTerrain && map.getTerrain()) map.setTerrain(null);
+        return;
+      }
+      map.setTerrain({ source: "terrain", exaggeration: 1.35 });
+    } catch {
+      try { map.setTerrain(null); } catch { /* terrain stays off */ }
+    }
+  }
+
   function paintSky() {
     if (!map) return;
     var water = color("--vx-map-water", "#07090c");
@@ -370,7 +384,11 @@
   }
 
   function ensureQuakes() {
-    if (!map || !map.isStyleLoaded()) return;
+    if (!map) return;
+    if (!map.isStyleLoaded()) {
+      map.once("idle", ensureQuakes);
+      return;
+    }
     if (!map.getSource("quakes")) map.addSource("quakes", { type: "geojson", data: quakeData });
     else map.getSource("quakes").setData(quakeData);
     if (!map.getLayer("quakes")) {
@@ -420,7 +438,13 @@
         node.classList.remove("maplibregl-compact-show");
         node.removeAttribute("open");
       }
+      function lockPageScroll() {
+        if (document.body.scrollTop) document.body.scrollTop = 0;
+        if (document.documentElement.scrollTop) document.documentElement.scrollTop = 0;
+      }
+      window.addEventListener("scroll", lockPageScroll, true);
       map.on("load", function () {
+        lockPageScroll();
         var loadedCenter = map.getCenter();
         stableBearing = map.getBearing() || 0;
         stablePitch = map.getPitch() || 0;
@@ -428,13 +452,17 @@
         stableZoom = map.getZoom();
         stableCenter = { lng: loadedCenter.lng, lat: loadedCenter.lat };
         commitProjection();
+        applyTerrain();
         collapseAttribution();
         orientStars();
         setReady(true);
       });
       map.on("move", orientStars);
       map.on("rotate", orientStars);
-      map.on("pitch", orientStars);
+      map.on("pitch", function () {
+        orientStars();
+        applyTerrain();
+      });
       map.on("resize", collapseAttribution);
       map.on("click", function (event) {
         if (document.body.dataset.sectionOpen === "1") return;
@@ -484,6 +512,7 @@
         map.once("style.load", function () {
           if (canvas._vxStyle !== token) return;
           commitProjection();
+          applyTerrain();
           if (quakeOn) ensureQuakes();
           if (!reduce) window.requestAnimationFrame(function () { canvas.style.opacity = "1"; });
         });
