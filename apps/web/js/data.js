@@ -168,52 +168,46 @@
     },
     style: function () {
       var water = css("--vx-map-water") || "#07090c";
-      var land = css("--vx-map-land") || "#15191e";
-      var line = css("--vx-map-coastline") || "#3a414a";
-      var label = css("--vx-map-label") || "#8b939c";
       return {
         version: 8,
-        name: "VISIO-X development",
-        glyphs: "https://demotiles.maplibre.org/font/{fontstack}/{range}.pbf",
+        name: "VISIO-X satellite",
         sources: {
-          demotiles: {
-            type: "vector",
-            tiles: ["https://demotiles.maplibre.org/tiles/{z}/{x}/{y}.pbf"],
-            maxzoom: 6,
-            attribution: "Natural Earth (public domain). Development tiles from MapLibre demotiles — not for production. Production uses self-hosted Protomaps PMTiles under OSM ODbL.",
+          satellite: {
+            type: "raster",
+            tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"],
+            tileSize: 256,
+            maxzoom: 19,
+            attribution: "Esri, Maxar, Earthstar Geographics, and the GIS User Community",
+          },
+          labels: {
+            type: "raster",
+            tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}"],
+            tileSize: 256,
+            maxzoom: 19,
+            attribution: "Esri",
+          },
+          terrain: {
+            type: "raster-dem",
+            tiles: ["https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"],
+            encoding: "terrarium",
+            tileSize: 256,
+            maxzoom: 15,
+            attribution: "Terrain Tiles on AWS, from public elevation data",
           },
         },
         sky: {
-          "sky-color": "#000000",
-          "horizon-color": "#16191d",
-          "fog-color": water,
-          "fog-ground-blend": 0.12,
-          "horizon-fog-blend": 0.2,
-          "sky-horizon-blend": 0.35,
-          "atmosphere-blend": 0.15,
+          "sky-color": "#061018",
+          "horizon-color": "#7eb6ff",
+          "fog-color": "#0a1a2c",
+          "fog-ground-blend": 0.08,
+          "horizon-fog-blend": 0.45,
+          "sky-horizon-blend": 0.7,
+          "atmosphere-blend": 0.85,
         },
         layers: [
           { id: "background", type: "background", paint: { "background-color": water } },
-          { id: "land", type: "fill", source: "demotiles", "source-layer": "countries", paint: { "fill-color": land } },
-          { id: "coast", type: "line", source: "demotiles", "source-layer": "countries", paint: { "line-color": line, "line-width": 0.75 } },
-          {
-            id: "names",
-            type: "symbol",
-            source: "demotiles",
-            "source-layer": "countries",
-            minzoom: 3,
-            layout: {
-              "text-field": ["coalesce", ["get", "name"], ["get", "NAME"]],
-              "text-font": ["Open Sans Semibold"],
-              "text-size": 11,
-              "text-max-width": 8,
-            },
-            paint: {
-              "text-color": label,
-              "text-halo-color": water,
-              "text-halo-width": 1,
-            },
-          },
+          { id: "satellite", type: "raster", source: "satellite", paint: { "raster-fade-duration": 180 } },
+          { id: "labels", type: "raster", source: "labels", paint: { "raster-fade-duration": 180, "raster-opacity": 1 } },
         ],
       };
     },

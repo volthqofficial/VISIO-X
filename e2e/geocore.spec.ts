@@ -80,6 +80,62 @@ test("a stubbed gateway feeds the map and the discovery row", async ({ page }) =
   await expect(page.getByText("Stub Storm").first()).toBeVisible();
 });
 
+test("live point layers stay off until their map view toggles", async ({ page }) => {
+  await page.addInitScript(() => {
+    window.localStorage.setItem("visiox-geocore-url", "http://localhost:8787");
+  });
+  await page.route(`${GATEWAY}/**`, async (route) => {
+    const target = route.request().url();
+    if (target.includes("/health")) {
+      await route.fulfill({ json: { ok: true, service: "geocore" } });
+      return;
+    }
+    if (target.includes("/p/eonet") || target.includes("/p/firms") || target.includes("/p/openaq")) {
+      await route.fulfill({
+        json: {
+          provider: "live",
+          ok: true,
+          is_mock: false,
+          data: {
+            type: "FeatureCollection",
+            features: [{
+              type: "Feature",
+              geometry: { type: "Point", coordinates: [0, 20] },
+              properties: { title: "Stub Point" },
+            }],
+          },
+        },
+      });
+      return;
+    }
+    await route.fulfill({ json: { ok: false, is_mock: false, data: { features: [], items: [] } } });
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(HOME);
+  await page.getByTestId("location-skip").click();
+  await expect(page.getByTestId("map")).toHaveAttribute("data-geocore", "up");
+  await expect.poll(async () => page.evaluate(() => {
+    const raw = window.VisioX?.map?.raw;
+    if (!raw) return -1;
+    return ["eonet", "gdacs", "firms", "openaq", "ocm", "tomtom"].filter((provider) => raw.getLayer("geocore-" + provider + "-circles")).length;
+  })).toBe(0);
+  await page.getByTestId("layers-button").click();
+  for (const id of ["layer-usgs-earthquakes", "layer-eonet", "layer-gdacs", "layer-firms", "layer-ocm", "layer-tomtom", "layer-openaq"]) {
+    await expect(page.getByTestId(id)).toHaveAttribute("aria-pressed", "false");
+  }
+  await page.getByTestId("layer-eonet").click();
+  await page.getByTestId("layer-firms").click();
+  await expect.poll(async () => page.evaluate(() => {
+    const raw = window.VisioX?.map?.raw;
+    return raw && raw.getLayer("geocore-eonet-circles") && raw.getLayer("geocore-firms-circles") ? 1 : 0;
+  })).toBe(1);
+  await page.getByTestId("layer-eonet").click();
+  await expect.poll(async () => page.evaluate(() => {
+    const raw = window.VisioX?.map?.raw;
+    return raw && !raw.getLayer("geocore-eonet-circles") && raw.getLayer("geocore-firms-circles") ? 1 : 0;
+  })).toBe(1);
+});
+
 test("an unreachable gateway keeps the mock feed and the not-connected line", async ({ page }) => {
   await page.route(`${GATEWAY}/**`, (route) => route.abort("connectionrefused"));
   await page.setViewportSize({ width: 390, height: 844 });

@@ -22,6 +22,7 @@
   var live = false;
   var generation = 0;
   var moveTimer = 0;
+  var enabled = {};
 
   function url() {
     try {
@@ -421,28 +422,59 @@
           "circle-radius": 5,
           "circle-color": LAYER_COLOR[provider] || "#F5A524",
           "circle-opacity": 0.9,
+          "circle-opacity-transition": { duration: 280, delay: 0 },
           "circle-stroke-width": 1,
           "circle-stroke-color": "rgba(255,255,255,0.45)",
         },
       });
+    } else {
+      raw.setPaintProperty(layerId, "circle-opacity", 0.9);
     }
+  }
+
+  function clearLayer(provider) {
+    delete pending[provider];
+    var raw = VX.map && VX.map.raw;
+    if (!raw) return;
+    var sourceId = "geocore-" + provider;
+    var layerId = sourceId + "-circles";
+    try {
+      if (raw.getLayer(layerId)) raw.setPaintProperty(layerId, "circle-opacity", 0);
+      window.setTimeout(function () {
+        if (enabled[provider]) return;
+        try {
+          if (raw.getLayer(layerId)) raw.removeLayer(layerId);
+          if (raw.getSource(sourceId)) raw.removeSource(sourceId);
+        } catch { /* style may have reloaded */ }
+      }, 280);
+    } catch { /* one layer cannot block the others */ }
   }
 
   function flush() {
     var raw = VX.map && VX.map.raw;
-    if (!raw || (raw.isStyleLoaded && !raw.isStyleLoaded())) return;
+    if (!raw) return;
+    if (raw.isStyleLoaded && !raw.isStyleLoaded()) {
+      raw.once("idle", flush);
+      return;
+    }
     Object.keys(pending).forEach(function (provider) {
+      if (!enabled[provider]) return;
       try { paint(raw, provider, pending[provider]); } catch { /* one layer cannot block the others */ }
     });
   }
 
   function draw(provider, body) {
     try {
+      if (!enabled[provider]) return;
       var points = pointsFrom(body);
       if (!points.length) return;
       pending[provider] = { type: "FeatureCollection", features: points };
       var raw = VX.map && VX.map.raw;
-      if (!raw || (raw.isStyleLoaded && !raw.isStyleLoaded())) return;
+      if (!raw) return;
+      if (raw.isStyleLoaded && !raw.isStyleLoaded()) {
+        raw.once("idle", flush);
+        return;
+      }
       paint(raw, provider, pending[provider]);
     } catch { /* keep the next provider going */ }
   }
@@ -516,6 +548,7 @@
     if (!raw || bound) return;
     bound = true;
     raw.on("style.load", flush);
+    raw.on("idle", flush);
     raw.on("moveend", function () {
       window.clearTimeout(moveTimer);
       moveTimer = window.setTimeout(refresh, 600);
@@ -562,6 +595,24 @@
         }).filter(function (item) { return finite(item.center[0]) && finite(item.center[1]); });
       });
     },
+    setLayer: function (provider, on) {
+      if (LIVE_LAYERS.indexOf(provider) === -1) return;
+      enabled[provider] = !!on;
+      if (!on) {
+        clearLayer(provider);
+        return;
+      }
+      var cached = recall(cacheKey(provider, view()));
+      if (cached) {
+        draw(provider, cached);
+        return;
+      }
+      if (!live) return;
+      get("/p/" + provider + "?" + queryFor(view()), APP_MS).then(function (body) {
+        remember(cacheKey(provider, view()), body);
+        if (body) draw(provider, body);
+      }).catch(function () { /* the toggle stays on and the next refresh can fill it */ });
+    },
     connect: function () {
       bindMap();
       function startDirect() {
@@ -569,7 +620,7 @@
         mark("up");
         live = true;
         return refresh().then(function () {
-          var drawn = Object.keys(pending).length > 0;
+          var drawn = Object.keys(pending).length > 0 || Object.keys(memory).length > 0;
           var liveRow = !!document.querySelector('[data-explore="live"]');
           if (!drawn && !liveRow) {
             live = false;

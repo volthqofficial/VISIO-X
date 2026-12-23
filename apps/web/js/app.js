@@ -353,6 +353,14 @@
     window.setTimeout(syncYou, 220);
   });
   document.getElementById("layer-usgs").addEventListener("click", toggleQuakes);
+  document.querySelectorAll("[data-live-layer]").forEach(function (button) {
+    button.addEventListener("click", function () {
+      var provider = button.getAttribute("data-live-layer");
+      var on = button.getAttribute("aria-pressed") !== "true";
+      button.setAttribute("aria-pressed", on ? "true" : "false");
+      if (VX.geocore && VX.geocore.setLayer) VX.geocore.setLayer(provider, on);
+    });
+  });
   VX.setAvatar = function (url) {
     ["you-avatar-img", "you-hero-img"].forEach(function (id) {
       var img = document.getElementById(id);

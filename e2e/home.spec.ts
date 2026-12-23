@@ -296,7 +296,7 @@ test("the earthquake layer can be toggled", async ({ page }) => {
   await page.getByTestId("location-skip").click();
   await expect(page.getByTestId("map")).toHaveAttribute("data-map-ready", "true");
   await page.getByTestId("layers-button").click();
-  await expect(page.getByTestId("dev-basemap-note")).toContainText("Protomaps");
+  await expect(page.getByTestId("dev-basemap-note")).toContainText("Esri");
   await expect(page.getByTestId("view-globe")).toHaveAttribute("aria-pressed", "true");
   await page.getByTestId("view-mercator").click();
   await expect(page.getByTestId("map")).toHaveAttribute("data-projection", "mercator");

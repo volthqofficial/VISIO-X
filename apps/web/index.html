@@ -72,9 +72,15 @@
               <li><button type="button" id="view-globe" data-testid="view-globe" aria-pressed="true">Globe view</button></li>
               <li><button type="button" id="view-mercator" data-testid="view-mercator" aria-pressed="false">Standard map</button></li>
             </ul>
-            <p data-testid="dev-basemap-note">Development basemap: Natural Earth via MapLibre demotiles. Production uses self-hosted Protomaps PMTiles.</p>
+            <p data-testid="dev-basemap-note">Satellite imagery © Esri, Maxar, Earthstar Geographics. Terrain from AWS Terrain Tiles.</p>
             <ul>
-              <li><button type="button" id="layer-usgs" data-testid="layer-usgs-earthquakes" aria-pressed="false">Earthquakes M2.5+</button></li>
+              <li><button type="button" class="layer-toggle" id="layer-usgs" data-testid="layer-usgs-earthquakes" aria-pressed="false">Earthquakes M2.5+</button></li>
+              <li><button type="button" class="layer-toggle" id="layer-eonet" data-testid="layer-eonet" data-live-layer="eonet" aria-pressed="false">Natural events</button></li>
+              <li><button type="button" class="layer-toggle" id="layer-gdacs" data-testid="layer-gdacs" data-live-layer="gdacs" aria-pressed="false">World disasters</button></li>
+              <li><button type="button" class="layer-toggle" id="layer-firms" data-testid="layer-firms" data-live-layer="firms" aria-pressed="false">Active fires</button></li>
+              <li><button type="button" class="layer-toggle" id="layer-ocm" data-testid="layer-ocm" data-live-layer="ocm" aria-pressed="false">EV chargers</button></li>
+              <li><button type="button" class="layer-toggle" id="layer-tomtom" data-testid="layer-tomtom" data-live-layer="tomtom" aria-pressed="false">Traffic &amp; places</button></li>
+              <li><button type="button" class="layer-toggle" id="layer-openaq" data-testid="layer-openaq" data-live-layer="openaq" aria-pressed="false">Air quality</button></li>
             </ul>
           </div>
         </div>
