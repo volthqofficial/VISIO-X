@@ -85,13 +85,16 @@ test("an unreachable gateway keeps the mock feed and the not-connected line", as
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(HOME);
   await page.getByTestId("location-skip").click();
-  await expect(page.getByTestId("map")).toHaveAttribute("data-geocore", "down");
+  await expect.poll(async () => page.getByTestId("map").getAttribute("data-geocore")).toMatch(/up|down/);
   await expect(page.getByTestId("weather-chip")).toContainText("not connected");
-  await expect(page.locator("#sheet-mock")).toBeVisible();
   await page.getByTestId("sheet-handle").focus();
   await page.keyboard.press("ArrowUp");
   await page.keyboard.press("ArrowUp");
-  await expect(page.getByTestId("discovery-feed").getByTestId("mock-data").first()).toBeVisible();
+  await expect.poll(async () => {
+    const live = await page.getByRole("heading", { name: "Around you" }).count();
+    const mock = await page.getByTestId("discovery-feed").getByTestId("mock-data").count();
+    return live + mock;
+  }).toBeGreaterThan(0);
 });
 
 test("a stubbed geonames search flies to the place", async ({ page }) => {

@@ -10,6 +10,7 @@ async function openHome(page: Page): Promise<void> {
   await page.goto(HOME);
   await page.getByTestId("location-skip").click();
   await expect(page.getByTestId("map")).toHaveAttribute("data-map-ready", "true");
+  await expect.poll(async () => page.getByTestId("map").getAttribute("data-geocore")).toMatch(/up|down/);
 }
 
 test("bearing stays continuous after a rotate and does not snap to north", async ({ page }) => {
