@@ -336,6 +336,144 @@
     }
   }
 
+  function sunPoint(date) {
+    var rad = Math.PI / 180;
+    var start = Date.UTC(date.getUTCFullYear(), 0, 0);
+    var day = (date.getTime() - start) / 86400000;
+    var gamma = (2 * Math.PI / 365) * (day - 1 + (date.getUTCHours() - 12) / 24);
+    var eqtime = 229.18 * (0.000075 + 0.001868 * Math.cos(gamma) - 0.032077 * Math.sin(gamma) - 0.014615 * Math.cos(2 * gamma) - 0.040849 * Math.sin(2 * gamma));
+    var decl = 0.006918 - 0.399912 * Math.cos(gamma) + 0.070257 * Math.sin(gamma) - 0.006758 * Math.cos(2 * gamma) + 0.000907 * Math.sin(2 * gamma) - 0.002697 * Math.cos(3 * gamma) + 0.00148 * Math.sin(3 * gamma);
+    var minutes = date.getUTCHours() * 60 + date.getUTCMinutes() + date.getUTCSeconds() / 60;
+    var lng = -15 * ((minutes + eqtime) / 60 - 12);
+    if (lng < -180) lng += 360;
+    if (lng > 180) lng -= 360;
+    return { lat: decl / rad, lng: lng };
+  }
+
+  function solarSin(lat, lng, sun) {
+    var rad = Math.PI / 180;
+    return Math.sin(lat * rad) * Math.sin(sun.lat * rad) + Math.cos(lat * rad) * Math.cos(sun.lat * rad) * Math.cos((lng - sun.lng) * rad);
+  }
+
+  var shadeCache = "";
+  var shadeStamp = "";
+  function nightShadeUrl(date) {
+    var when = date || new Date();
+    var stamp = when.toISOString().slice(0, 16);
+    if (shadeCache && shadeStamp === stamp) return shadeCache;
+    var sun = sunPoint(when);
+    var canvas = document.createElement("canvas");
+    canvas.width = 1440;
+    canvas.height = 720;
+    var ctx = canvas.getContext("2d");
+    if (!ctx) return "";
+    var image = ctx.createImageData(canvas.width, canvas.height);
+    var pixels = image.data;
+    for (var y = 0; y < canvas.height; y += 1) {
+      var lat = 90 - (y + 0.5) / canvas.height * 180;
+      for (var x = 0; x < canvas.width; x += 1) {
+        var lng = (x + 0.5) / canvas.width * 360 - 180;
+        var elev = Math.asin(Math.max(-1, Math.min(1, solarSin(lat, lng, sun)))) * 180 / Math.PI;
+        var t = Math.max(0, Math.min(1, (4 - elev) / 15));
+        var opacity = t <= 0 ? 0 : 0.12 + t * 0.5;
+        var i = (y * canvas.width + x) * 4;
+        pixels[i] = 5;
+        pixels[i + 1] = 8;
+        pixels[i + 2] = 15;
+        pixels[i + 3] = Math.round(opacity * 255);
+      }
+    }
+    ctx.putImageData(image, 0, 0);
+    shadeCache = canvas.toDataURL("image/png");
+    shadeStamp = stamp;
+    return shadeCache;
+  }
+
+  var CITY_LIGHTS = [
+    [ -74.006, 40.713 ], [ -118.244, 34.052 ], [ -87.63, 41.878 ], [ -95.37, 29.76 ], [ -122.419, 37.775 ],
+    [ -99.133, 19.433 ], [ -46.633, -23.55 ], [ -58.382, -34.604 ], [ -77.043, -12.046 ], [ -0.128, 51.507 ],
+    [ 2.352, 48.857 ], [ 13.405, 52.52 ], [ -3.704, 40.417 ], [ 12.496, 41.903 ], [ 37.618, 55.756 ],
+    [ 31.236, 30.044 ], [ 28.979, 41.008 ], [ 55.271, 25.205 ], [ 72.878, 19.076 ], [ 77.209, 28.614 ],
+    [ 88.364, 22.573 ], [ 103.82, 1.352 ], [ 100.502, 13.756 ], [ 106.846, -6.208 ], [ 114.17, 22.32 ],
+    [ 121.474, 31.23 ], [ 116.407, 39.904 ], [ 139.692, 35.69 ], [ 126.978, 37.567 ], [ 151.209, -33.869 ],
+    [ 144.963, -37.814 ], [ 3.379, 6.524 ], [ 18.424, -33.925 ], [ 36.822, -1.292 ], [ -79.383, 43.653 ],
+  ];
+
+  function nightLights(date) {
+    var sun = sunPoint(date || new Date());
+    return {
+      type: "FeatureCollection",
+      features: CITY_LIGHTS.filter(function (city) {
+        return solarSin(city[1], city[0], sun) < Math.sin(-1 * Math.PI / 180);
+      }).map(function (city) {
+        return { type: "Feature", properties: {}, geometry: { type: "Point", coordinates: city } };
+      }),
+    };
+  }
+
+  function ensureNightLayers() {
+    if (!map || map.getLayer("night-shade-soft")) return;
+    var coordinates = [[-180, 85.0511], [180, 85.0511], [180, -85.0511], [-180, -85.0511]];
+    var url = nightShadeUrl(new Date());
+    if (!url) return;
+    if (map.getSource("night-soft")) map.getSource("night-soft").updateImage({ url: url, coordinates: coordinates });
+    else map.addSource("night-soft", { type: "image", url: url, coordinates: coordinates });
+    map.addLayer({
+      id: "night-shade-soft",
+      type: "raster",
+      source: "night-soft",
+      paint: { "raster-opacity": 1, "raster-fade-duration": 0, "raster-resampling": "linear" },
+    });
+    if (!map.getLayer("city-light-halo")) {
+      map.addLayer({
+        id: "city-light-halo",
+        type: "circle",
+        source: "lights",
+        paint: {
+          "circle-radius": ["interpolate", ["linear"], ["zoom"], 1, 7, 5, 16],
+          "circle-color": "#FFB347",
+          "circle-blur": 0.9,
+          "circle-opacity": 0.55,
+        },
+      });
+    }
+    if (!map.getLayer("city-light-core")) {
+      map.addLayer({
+        id: "city-light-core",
+        type: "circle",
+        source: "lights",
+        paint: {
+          "circle-radius": ["interpolate", ["linear"], ["zoom"], 1, 2.2, 5, 5],
+          "circle-color": "#FFD27D",
+          "circle-blur": 0.35,
+          "circle-opacity": 0.95,
+        },
+      });
+    }
+  }
+
+  function syncNight() {
+    if (!map || !map.getSource("night") || !map.getSource("lights")) return;
+    var hide = document.documentElement.getAttribute("data-theme") === "light";
+    try {
+      ensureNightLayers();
+      window.setTimeout(function () {
+        if (!map || !map.getSource("night-soft")) return;
+        try {
+          map.getSource("night-soft").updateImage({
+            url: nightShadeUrl(new Date()),
+            coordinates: [[-180, 85.0511], [180, 85.0511], [180, -85.0511], [-180, -85.0511]],
+          });
+        } catch { /* style can reload while the shade updates */ }
+      }, 0);
+      map.getSource("lights").setData(nightLights(new Date()));
+      if (map.getLayer("night-shade-soft")) map.setLayoutProperty("night-shade-soft", "visibility", hide ? "none" : "visible");
+      if (map.getLayer("city-light-halo")) map.setLayoutProperty("city-light-halo", "visibility", hide ? "none" : "visible");
+      if (map.getLayer("city-light-core")) map.setLayoutProperty("city-light-core", "visibility", hide ? "none" : "visible");
+      if (map.getLayer("night-shade")) map.setLayoutProperty("night-shade", "visibility", "none");
+    } catch { /* style can reload while the terminator updates */ }
+  }
+
   function applyTerrain() {
     if (!map || !map.setTerrain) return;
     try {
@@ -398,10 +536,10 @@
         source: "quakes",
         paint: {
           "circle-radius": ["interpolate", ["linear"], ["coalesce", ["get", "mag"], 2.5], 2, 3.5, 5, 7, 7, 12],
-          "circle-color": "#F5A524",
+          "circle-color": "#F59E0B",
           "circle-opacity": 0.95,
           "circle-stroke-width": ["interpolate", ["linear"], ["coalesce", ["get", "mag"], 2.5], 2, 4, 7, 9],
-          "circle-stroke-color": "rgba(245, 165, 36, 0.38)",
+          "circle-stroke-color": "rgba(245, 158, 11, 0.38)",
           "circle-stroke-opacity": 0.9,
         },
       });
@@ -443,6 +581,9 @@
         if (document.documentElement.scrollTop) document.documentElement.scrollTop = 0;
       }
       window.addEventListener("scroll", lockPageScroll, true);
+      window.addEventListener("pointerdown", lockPageScroll, true);
+      window.setTimeout(lockPageScroll, 0);
+      window.setTimeout(lockPageScroll, 400);
       map.on("load", function () {
         lockPageScroll();
         var loadedCenter = map.getCenter();
@@ -453,17 +594,20 @@
         stableCenter = { lng: loadedCenter.lng, lat: loadedCenter.lat };
         commitProjection();
         applyTerrain();
+        syncNight();
         collapseAttribution();
         orientStars();
         setReady(true);
       });
       map.on("move", orientStars);
+      map.on("zoomend", syncNight);
       map.on("rotate", orientStars);
       map.on("pitch", function () {
         orientStars();
         applyTerrain();
       });
       map.on("resize", collapseAttribution);
+      window.setInterval(syncNight, 60000);
       map.on("click", function (event) {
         if (document.body.dataset.sectionOpen === "1") return;
         var original = event && event.originalEvent;
@@ -500,6 +644,21 @@
       if (!previous || previous.results !== state.results || previous.selectedId !== state.selectedId) renderPlaces(state);
       if (!previous || previous.userLocation !== state.userLocation) renderUser(state);
     },
+    syncTheme: function () {
+      if (!map) return;
+      var water = color("--vx-map-water", "#07090c");
+      try {
+        if (map.getLayer("background")) map.setPaintProperty("background", "background-color", water);
+      } catch { /* style is between reloads */ }
+      syncNight();
+    },
+    setTilt: function (on) {
+      if (!map) return;
+      var pitch = on ? 55 : 0;
+      var reduce = reducedMotion.matches || document.documentElement.getAttribute("data-motion") === "off";
+      if (reduce) map.jumpTo({ pitch: pitch });
+      else map.easeTo({ pitch: pitch, duration: 700, essential: true });
+    },
     restyle: function () {
       if (!map) return;
       var canvas = map.getCanvas();
@@ -513,6 +672,7 @@
           if (canvas._vxStyle !== token) return;
           commitProjection();
           applyTerrain();
+          syncNight();
           if (quakeOn) ensureQuakes();
           if (!reduce) window.requestAnimationFrame(function () { canvas.style.opacity = "1"; });
         });

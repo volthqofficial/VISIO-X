@@ -219,12 +219,12 @@
     var host = document.getElementById("section-host");
     if (!host) return;
     var token = ++hostToken;
-    document.body.dataset.sectionOpen = "0";
     host.classList.remove("is-open");
     function finish() {
       if (token !== hostToken) return;
       if (document.body.dataset.view !== "MAP") return;
       host.hidden = true;
+      document.body.dataset.sectionOpen = "0";
     }
     if (!motionOn() || !phoneLayout() || host.hidden) {
       finish();

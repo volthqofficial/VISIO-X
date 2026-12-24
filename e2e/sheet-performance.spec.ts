@@ -9,6 +9,8 @@ test("sheet drag records frame timing", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto(HOME);
   await page.getByTestId("location-skip").click();
+  await expect(page.getByTestId("map")).toHaveAttribute("data-map-ready", "true");
+  await expect(page.getByTestId("sheet")).toHaveClass(/is-settled/);
   await page.evaluate(() => {
     window.__visioxSheetFrames?.splice(0, window.__visioxSheetFrames.length);
   });
