@@ -435,11 +435,11 @@ test("round 12 map modes, night lights, and place directions", async ({ page }) 
   await page.getByTestId("layers-button").click();
   await expect(page.getByTestId("mode-satellite")).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByTestId("mode-explore")).toBeVisible();
-  await expect(page.getByTestId("mode-palantir")).toBeVisible();
+  await expect(page.getByTestId("mode-minimal")).toBeVisible();
   await expect(page.getByTestId("layer-usgs-earthquakes")).toHaveAttribute("aria-pressed", "false");
   await expect(page.getByTestId("layer-eonet")).toHaveAttribute("aria-pressed", "false");
-  await page.getByTestId("mode-palantir").click();
-  await expect(page.getByTestId("map")).toHaveAttribute("data-basemap", "palantir");
+  await page.getByTestId("mode-minimal").click();
+  await expect(page.getByTestId("map")).toHaveAttribute("data-basemap", "minimal");
   await expect.poll(async () => page.evaluate(() => {
     const raw = window.VisioX?.map?.raw as { getLayer?: (id: string) => unknown; isStyleLoaded?: () => boolean } | undefined;
     return !!(raw && raw.isStyleLoaded && raw.isStyleLoaded() && raw.getLayer && raw.getLayer("boundary"));
@@ -468,4 +468,26 @@ test("round 12 map modes, night lights, and place directions", async ({ page }) 
   await expect(page.getByTestId("place-route")).toContainText(/min|unavailable|route/i);
   await page.getByTestId("place-close").click();
   await expect(page.getByTestId("place-detail")).toBeHidden();
+});
+
+test("round 13 live search selects San Juan and Old San Juan", async ({ page }) => {
+  await page.goto(HOME);
+  await page.getByTestId("location-skip").click();
+  await expect(page.getByTestId("map")).toHaveAttribute("data-map-ready", "true");
+  await page.getByTestId("search-input").fill("San Juan");
+  const first = page.getByTestId("search-result").first();
+  await expect(first).toBeVisible();
+  await expect(first).toContainText("San Juan");
+  await expect(page.getByTestId("search-results")).not.toContainText("Paris");
+  await expect(page.getByTestId("search-results")).not.toContainText("Sydney");
+  await expect(page.getByTestId("search-results").getByTestId("mock-data")).toHaveCount(0);
+  await page.getByTestId("search-input").press("Enter");
+  await expect(page.getByTestId("place-detail")).toContainText("San Juan");
+  await expect(page.getByTestId("place-directions")).toBeVisible();
+  await page.getByTestId("place-close").click();
+  await page.getByTestId("search-input").fill("Old San Juan");
+  await expect(page.getByTestId("search-result").first()).toContainText(/San Juan|Old San Juan/i);
+  await page.getByTestId("search-result").first().click();
+  await expect(page.getByTestId("place-detail")).toBeVisible();
+  await expect(page.getByTestId("place-directions")).toBeVisible();
 });

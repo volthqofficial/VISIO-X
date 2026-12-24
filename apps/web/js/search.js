@@ -181,7 +181,7 @@
     var title = document.getElementById("sheet-title");
     var selected = state.selectedId ? VX.data.place(state.selectedId) : null;
     feed.dataset.context = state.discovery;
-    feed.hidden = Boolean(selected);
+    feed.hidden = Boolean(selected) || state.discovery === "SEARCH";
     detail.hidden = !selected;
 
     if (title) {
@@ -400,7 +400,17 @@
       var clear = document.getElementById("search-clear");
       var form = document.getElementById("search-form");
       var timer = 0;
-      form.addEventListener("submit", function (event) { event.preventDefault(); });
+      form.addEventListener("submit", function (event) {
+        event.preventDefault();
+        window.clearTimeout(timer);
+        VX.runSearch(input.value, { pickFirst: true });
+      });
+      input.addEventListener("keydown", function (event) {
+        if (event.key !== "Enter") return;
+        event.preventDefault();
+        window.clearTimeout(timer);
+        VX.runSearch(input.value, { pickFirst: true });
+      });
       clear.addEventListener("click", function () {
         input.value = "";
         clear.hidden = true;

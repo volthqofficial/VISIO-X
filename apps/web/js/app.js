@@ -143,8 +143,9 @@
     });
   };
 
-  VX.runSearch = function (query) {
+  VX.runSearch = function (query, options) {
     var trimmed = query.trim();
+    var pickFirst = options && options.pickFirst;
     if (trimmed && VX.activity && VX.activity.record) VX.activity.record("search");
     if (!trimmed) {
       var state = VX.getState();
@@ -160,8 +161,13 @@
         selectedId: null,
         discovery: "SEARCH",
       });
-      if (!results.length) setStatus("empty", "Nothing in the development catalog matches that search.");
+      if (!results.length) setStatus("empty", "No places match that search.");
       else setStatus(null, "");
+      if (pickFirst && results.length) {
+        var input = document.getElementById("search-input");
+        if (input) input.blur();
+        VX.selectPlace(results[0].id);
+      }
     }).catch(function (error) {
       VX.patch({ query: trimmed, results: [], discovery: "SEARCH" });
       setStatus(error.code === "offline" ? "offline" : "error", error.message || "Search is unavailable.");
@@ -184,6 +190,8 @@
       results: state.results.some(function (result) { return result.id === id; }) ? state.results : [item],
     });
     if (VX.search && VX.search.setOpen) VX.search.setOpen(false);
+    var input = document.getElementById("search-input");
+    if (input) input.blur();
     setStatus(null, "");
   };
 

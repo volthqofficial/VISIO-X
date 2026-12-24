@@ -36,8 +36,8 @@
   width: 100%;
   background: transparent;
   border: 0;
-  min-height: 28px;
-  padding: 8px 0 2px;
+  min-height: 22px;
+  padding: 10px 0 4px;
   touch-action: none;
   cursor: grab;
 }
@@ -54,17 +54,19 @@
 .sheet-title-row {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 8px;
-  padding: 0 16px 10px;
+  padding: 2px 18px 12px;
   min-width: 0;
 }
 .sheet-title {
   margin: 0;
   flex: 1;
   min-width: 0;
-  font-size: 14px;
-  font-weight: 560;
-  letter-spacing: -0.01em;
+  font-size: 17px;
+  font-weight: 620;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;

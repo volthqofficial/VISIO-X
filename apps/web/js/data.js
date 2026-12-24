@@ -37,13 +37,6 @@
 
   var LIVE_PLACES = {};
 
-  function matches(item, query) {
-    var tokens = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
-    if (!tokens.length) return false;
-    var haystack = (item.title + " " + item.category + " " + item.country_name).toLowerCase();
-    return tokens.every(function (token) { return haystack.indexOf(token) !== -1; });
-  }
-
   var GRADIENTS = [
     "linear-gradient(160deg, #3a414a 0%, #1a1e24 100%)",
     "linear-gradient(160deg, #4a453c 0%, #221e1a 100%)",
@@ -139,16 +132,18 @@
         return Promise.reject(offline());
       }
       if (VX.failSearch) return Promise.reject(failed("Search failed."));
-      var local = PLACES.filter(function (item) { return matches(item, query); });
-      var map = typeof document !== "undefined" ? document.getElementById("map") : null;
-      if (!VX.geocore || !VX.geocore.places || !map || map.dataset.geocore !== "up") {
-        return Promise.resolve(local);
+      function remember(list) {
+        (list || []).forEach(function (item) { LIVE_PLACES[item.id] = item; });
+        return list || [];
       }
-      return VX.geocore.places(query).then(function (live) {
-        if (!live || !live.length) return local;
-        live.forEach(function (item) { LIVE_PLACES[item.id] = item; });
-        return live;
-      }).catch(function () { return local; });
+      function geonames() {
+        if (!VX.geocore || !VX.geocore.places) return Promise.resolve([]);
+        return VX.geocore.places(query).then(remember).catch(function () { return []; });
+      }
+      return tomtomSearch(query).then(function (live) {
+        if (live && live.length) return remember(live);
+        return geonames();
+      }).catch(function () { return geonames(); });
     },
     discovery: function (context, center) {
       var delay = Number(VX.discoveryDelayMs) || 0;
@@ -173,13 +168,14 @@
     basemap: function () {
       try {
         var saved = window.localStorage.getItem("visiox-basemap");
-        if (saved === "explore" || saved === "palantir" || saved === "satellite") return saved;
+        if (saved === "palantir") return "minimal";
+        if (saved === "explore" || saved === "minimal" || saved === "satellite") return saved;
       } catch { /* storage blocked */ }
       return "satellite";
     },
     style: function (mode) {
       var next = mode || VX.data.basemap();
-      if (next === "palantir") return palantirStyle();
+      if (next === "minimal" || next === "palantir") return minimalStyle();
       if (next === "explore") return exploreFallback();
       return satelliteStyle();
     },
@@ -220,6 +216,7 @@
     return {
       version: 8,
       name: "VISIO-X satellite",
+      glyphs: "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
       sources: {
         satellite: {
           type: "raster",
@@ -228,12 +225,10 @@
           maxzoom: 19,
           attribution: "Esri, Maxar, Earthstar Geographics, and the GIS User Community",
         },
-        labels: {
-          type: "raster",
-          tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}"],
-          tileSize: 256,
-          maxzoom: 19,
-          attribution: "Esri",
+        openmaptiles: {
+          type: "vector",
+          url: "https://tiles.openfreemap.org/planet",
+          attribution: "OpenFreeMap © OpenMapTiles © OpenStreetMap",
         },
         terrain: {
           type: "raster-dem",
@@ -290,7 +285,9 @@
           source: "nightlights",
           paint: { "raster-opacity": 1, "raster-fade-duration": 0, "raster-resampling": "linear" },
         },
-        { id: "labels", type: "raster", source: "labels", paint: { "raster-fade-duration": 180, "raster-opacity": 1 } },
+        { id: "label-country", type: "symbol", source: "openmaptiles", "source-layer": "place", filter: ["==", ["get", "class"], "country"], layout: { "text-field": ["get", "name"], "text-font": ["Noto Sans Regular"], "text-size": ["interpolate", ["linear"], ["zoom"], 2, 11, 6, 14], "text-max-width": 8 }, paint: { "text-color": "#f7f4ee", "text-halo-color": "rgba(8, 12, 18, 0.78)", "text-halo-width": 1.4 } },
+        { id: "label-city", type: "symbol", source: "openmaptiles", "source-layer": "place", filter: ["in", ["get", "class"], ["literal", ["city", "town"]]], minzoom: 3, layout: { "text-field": ["get", "name"], "text-font": ["Noto Sans Regular"], "text-size": ["interpolate", ["linear"], ["zoom"], 3, 11, 10, 14, 14, 15], "text-max-width": 8 }, paint: { "text-color": "#ffffff", "text-halo-color": "rgba(8, 12, 18, 0.82)", "text-halo-width": 1.3 } },
+        { id: "label-road", type: "symbol", source: "openmaptiles", "source-layer": "transportation_name", minzoom: 12, layout: { "text-field": ["get", "name"], "text-font": ["Noto Sans Regular"], "text-size": 12, "symbol-placement": "line", "text-max-angle": 30 }, paint: { "text-color": "#f4f7fb", "text-halo-color": "rgba(8, 12, 18, 0.8)", "text-halo-width": 1.2 } },
         {
           id: "polar-arctic",
           type: "fill",
@@ -345,47 +342,95 @@
 
   function exploreFallback() {
     var light = themeName() === "light";
+    var bg = light ? "#f3efe6" : "#2a3340";
+    var water = light ? "#7eb6d6" : "#1d4f6e";
+    var park = light ? "#b7d7a4" : "#2f6a4e";
+    var road = light ? "#ffffff" : "#e6edf4";
+    var roadCase = light ? "#d5d0c6" : "#1a222c";
+    var label = light ? "#243040" : "#f4f7fb";
+    var halo = light ? "#f7f4ee" : "#1c2430";
     return {
       version: 8,
       name: "VISIO-X explore",
       glyphs: "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
       sources: vectorSource(),
       layers: [
-        { id: "background", type: "background", paint: { "background-color": light ? "#f2efe9" : "#0e141b" } },
-        { id: "landcover", type: "fill", source: "openmaptiles", "source-layer": "landcover", paint: { "fill-color": light ? "#d7e4c8" : "#1a2830", "fill-opacity": 0.7 } },
-        { id: "park", type: "fill", source: "openmaptiles", "source-layer": "park", paint: { "fill-color": light ? "#cfe6c3" : "#173028", "fill-opacity": 0.8 } },
-        { id: "water", type: "fill", source: "openmaptiles", "source-layer": "water", paint: { "fill-color": light ? "#aad3df" : "#0b1c2c" } },
-        { id: "road", type: "line", source: "openmaptiles", "source-layer": "transportation", paint: { "line-color": light ? "#ffffff" : "#3a4654", "line-width": ["interpolate", ["linear"], ["zoom"], 5, 0.4, 12, 1.6, 16, 4] } },
-        { id: "building", type: "fill", source: "openmaptiles", "source-layer": "building", minzoom: 13, paint: { "fill-color": light ? "#e4ddd2" : "#1b2430", "fill-opacity": 0.9 } },
-        buildingLayer(light ? "#d9cfc0" : "#2c3848"),
-        { id: "place", type: "symbol", source: "openmaptiles", "source-layer": "place", layout: { "text-field": ["get", "name"], "text-font": ["Noto Sans Regular"], "text-size": ["interpolate", ["linear"], ["zoom"], 3, 11, 8, 14] }, paint: { "text-color": light ? "#3a414a" : "#d5dde6", "text-halo-color": light ? "#f2efe9" : "#0e141b", "text-halo-width": 1.2 } },
-        { id: "poi", type: "symbol", source: "openmaptiles", "source-layer": "poi", minzoom: 14, layout: { "text-field": ["get", "name"], "text-font": ["Noto Sans Regular"], "text-size": 11 }, paint: { "text-color": light ? "#5c6570" : "#9aa8b5", "text-halo-color": light ? "#f2efe9" : "#0e141b", "text-halo-width": 1 } },
+        { id: "background", type: "background", paint: { "background-color": bg } },
+        { id: "landcover", type: "fill", source: "openmaptiles", "source-layer": "landcover", paint: { "fill-color": light ? "#d5e4c4" : "#314656", "fill-opacity": 0.85 } },
+        { id: "park", type: "fill", source: "openmaptiles", "source-layer": "park", paint: { "fill-color": park, "fill-opacity": 0.92 } },
+        { id: "water", type: "fill", source: "openmaptiles", "source-layer": "water", paint: { "fill-color": water } },
+        { id: "road-case", type: "line", source: "openmaptiles", "source-layer": "transportation", paint: { "line-color": roadCase, "line-width": ["interpolate", ["linear"], ["zoom"], 5, 0.8, 12, 2.4, 16, 6] } },
+        { id: "road", type: "line", source: "openmaptiles", "source-layer": "transportation", paint: { "line-color": road, "line-width": ["interpolate", ["linear"], ["zoom"], 5, 0.5, 12, 1.7, 16, 4.2] } },
+        { id: "building", type: "fill", source: "openmaptiles", "source-layer": "building", minzoom: 13, paint: { "fill-color": light ? "#e4d8c8" : "#4a5968", "fill-opacity": 0.95 } },
+        buildingLayer(light ? "#d9c4ae" : "#6d7d8d"),
+        { id: "place", type: "symbol", source: "openmaptiles", "source-layer": "place", layout: { "text-field": ["get", "name"], "text-font": ["Noto Sans Regular"], "text-size": ["interpolate", ["linear"], ["zoom"], 3, 11, 8, 14, 14, 15] }, paint: { "text-color": label, "text-halo-color": halo, "text-halo-width": 1.4 } },
+        { id: "road-label", type: "symbol", source: "openmaptiles", "source-layer": "transportation_name", minzoom: 12, layout: { "text-field": ["get", "name"], "text-font": ["Noto Sans Regular"], "text-size": 12, "symbol-placement": "line" }, paint: { "text-color": label, "text-halo-color": halo, "text-halo-width": 1.2 } },
+        { id: "poi", type: "symbol", source: "openmaptiles", "source-layer": "poi", minzoom: 14, layout: { "text-field": ["get", "name"], "text-font": ["Noto Sans Regular"], "text-size": 11 }, paint: { "text-color": light ? "#3d4a58" : "#d5dee8", "text-halo-color": halo, "text-halo-width": 1.1 } },
       ],
     };
   }
 
-  function palantirStyle() {
+  function minimalStyle() {
     var light = themeName() === "light";
-    var bg = light ? "#F4F6F8" : "#090D12";
-    var land = light ? "#E8ECF0" : "#141B24";
-    var water = light ? "#D5DCE3" : "#0C1218";
-    var road = light ? "#FFFFFF" : "#2A3544";
-    var line = light ? "#9AA3AD" : "#3A4656";
-    var label = light ? "#3A414A" : "#C5CDD6";
+    var bg = light ? "#F4F6F8" : "#12171e";
+    var land = light ? "#E7EBF0" : "#1a212b";
+    var water = light ? "#D5DCE3" : "#0e141c";
+    var road = light ? "#FFFFFF" : "#c5ced8";
+    var line = light ? "#8b95a1" : "#7d8b9a";
+    var label = light ? "#2c3540" : "#e7eef5";
     return {
       version: 8,
-      name: "VISIO-X palantir",
+      name: "VISIO-X minimal",
       glyphs: "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
       sources: vectorSource(),
       layers: [
         { id: "background", type: "background", paint: { "background-color": bg } },
-        { id: "landcover", type: "fill", source: "openmaptiles", "source-layer": "landcover", paint: { "fill-color": land, "fill-opacity": 0.55 } },
+        { id: "landcover", type: "fill", source: "openmaptiles", "source-layer": "landcover", paint: { "fill-color": land, "fill-opacity": 0.9 } },
         { id: "water", type: "fill", source: "openmaptiles", "source-layer": "water", paint: { "fill-color": water } },
-        { id: "boundary", type: "line", source: "openmaptiles", "source-layer": "boundary", filter: ["<=", ["get", "admin_level"], 4], paint: { "line-color": line, "line-width": ["interpolate", ["linear"], ["zoom"], 2, 0.4, 8, 1.1] } },
-        { id: "road", type: "line", source: "openmaptiles", "source-layer": "transportation", filter: ["in", ["get", "class"], ["literal", ["motorway", "trunk", "primary", "secondary"]]], paint: { "line-color": road, "line-width": ["interpolate", ["linear"], ["zoom"], 5, 0.5, 12, 1.8, 16, 3.4] } },
-        { id: "place", type: "symbol", source: "openmaptiles", "source-layer": "place", filter: ["in", ["get", "class"], ["literal", ["country", "city", "town"]]], layout: { "text-field": ["get", "name"], "text-font": ["Noto Sans Regular"], "text-size": ["interpolate", ["linear"], ["zoom"], 2, 10, 8, 13] }, paint: { "text-color": label, "text-halo-color": bg, "text-halo-width": 1.1 } },
+        { id: "boundary", type: "line", source: "openmaptiles", "source-layer": "boundary", filter: ["<=", ["get", "admin_level"], 4], paint: { "line-color": line, "line-width": ["interpolate", ["linear"], ["zoom"], 2, 0.6, 8, 1.3] } },
+        { id: "road", type: "line", source: "openmaptiles", "source-layer": "transportation", filter: ["in", ["get", "class"], ["literal", ["motorway", "trunk", "primary", "secondary", "tertiary"]]], paint: { "line-color": road, "line-width": ["interpolate", ["linear"], ["zoom"], 5, 0.6, 12, 1.8, 16, 3.6] } },
+        { id: "place", type: "symbol", source: "openmaptiles", "source-layer": "place", filter: ["in", ["get", "class"], ["literal", ["country", "city", "town"]]], layout: { "text-field": ["get", "name"], "text-font": ["Noto Sans Regular"], "text-size": ["interpolate", ["linear"], ["zoom"], 2, 11, 8, 13, 14, 14] }, paint: { "text-color": label, "text-halo-color": bg, "text-halo-width": 1.3 } },
       ],
     };
+  }
+
+  function tomtomSearch(query) {
+    var keys = window.VISIOX_KEYS || {};
+    var key = keys.TOMTOM_API_KEY ? String(keys.TOMTOM_API_KEY) : "";
+    if (!key) return Promise.resolve([]);
+    var url = "https://api.tomtom.com/search/2/search/" + encodeURIComponent(query) + ".json?key=" + encodeURIComponent(key) + "&limit=8&typeahead=true";
+    return fetch(url).then(function (response) {
+      if (!response.ok) throw new Error("tomtom");
+      return response.json();
+    }).then(function (body) {
+      return ((body && body.results) || []).map(function (row, index) {
+        var address = row.address || {};
+        var poi = row.poi || {};
+        var title = poi.name || address.municipality || address.freeformAddress || query;
+        var region = address.municipality && address.countrySubdivision && address.municipality !== address.countrySubdivision
+          ? address.municipality + ", " + address.countrySubdivision
+          : (address.countrySubdivision || address.country || address.freeformAddress || "");
+        var category = (poi.categories && poi.categories[0]) || row.type || "Place";
+        return {
+          id: "vx:place:tomtom:" + (row.id || index) + ":" + title,
+          title: title,
+          category: category,
+          center: [Number(row.position && row.position.lon), Number(row.position && row.position.lat)],
+          country_code: address.countryCode || "",
+          country_name: region,
+          summary: address.freeformAddress || title,
+          provenance: {
+            provider: "tomtom",
+            licence: "TomTom Search",
+            attribution: "TomTom",
+            retrieved_at: new Date().toISOString(),
+            freshness: "live",
+            coverage: "global",
+            is_mock: false,
+          },
+        };
+      }).filter(function (item) { return isFinite(item.center[0]) && isFinite(item.center[1]); });
+    });
   }
 
   function wait(ms) {
