@@ -188,6 +188,20 @@ test("a stubbed geonames search flies to the place", async ({ page }) => {
   await page.goto(HOME);
   await page.getByTestId("location-skip").click();
   await expect(page.getByTestId("map")).toHaveAttribute("data-geocore", "up");
+  await page.route(/api\.tomtom\.com\/search\/2\/search/, async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        results: [{
+          type: "Geography",
+          id: "sj",
+          position: { lat: 18.4655, lon: -66.1057 },
+          address: { freeformAddress: "San Juan, Puerto Rico", countrySubdivision: "Puerto Rico", municipality: "San Juan" },
+        }],
+      }),
+    });
+  });
   await page.getByTestId("search-input").fill("San Juan");
   const result = page.getByTestId("search-result").filter({ hasText: "San Juan" });
   await expect(result).toBeVisible();

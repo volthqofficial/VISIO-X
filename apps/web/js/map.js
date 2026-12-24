@@ -63,6 +63,8 @@
 
   var projection = "globe";
   var basemap = "satellite";
+  var userGesture = false;
+  var terrainOn = false;
   var quakeData = { type: "FeatureCollection", features: [] };
   var routeOn = false;
   var routeCoords = null;
@@ -185,13 +187,6 @@
     canvas.dataset.bearing = String(Math.round(angle * 10) / 10);
   }
 
-  function wrapLng(value) {
-    var lng = value;
-    while (lng > 180) lng -= 360;
-    while (lng < -180) lng += 360;
-    return lng;
-  }
-
   // MapLibre's gesture end snaps a globe back to bearing 0 in one frame
   // (bearingSnap, plus a bad sample when a finger lifts). Keep the bearing
   // the gesture already showed. A real north reset can still easeTo over
@@ -236,7 +231,7 @@
     }
     var proposedZoom = typeof next.zoom === "number" && isFinite(next.zoom) ? next.zoom : stableZoom;
     var zoomStep = proposedZoom - stableZoom;
-    if (zoomStep < -0.85) proposedZoom = stableZoom - 0.85;
+    if (userGesture && zoomStep < -1.4) proposedZoom = stableZoom - 1.4;
     if (proposedZoom < 0.5) proposedZoom = 0.5;
     if (Math.abs(proposedZoom - next.zoom) > 0.001) patch.zoom = proposedZoom;
     var center = next.center;
@@ -246,8 +241,15 @@
     var lngStep = shortestAngle(proposedLng, stableCenter.lng);
     var keptLat = proposedLat;
     var keptLng = proposedLng;
-    if (Math.abs(latStep) > 16) keptLat = stableCenter.lat + (latStep < 0 ? -16 : 16);
-    if (Math.abs(lngStep) > 24) keptLng = wrapLng(stableCenter.lng + (lngStep < 0 ? -24 : 24));
+    if (userGesture) {
+      var zoom = stableZoom || 1;
+      var maxLat = zoom >= 6 ? Math.max(0.45, 10 / Math.pow(2, zoom - 5)) : 18;
+      var maxLng = zoom >= 6 ? Math.max(0.7, 16 / Math.pow(2, zoom - 5)) : 28;
+      if (Math.abs(latStep) > maxLat || Math.abs(lngStep) > maxLng) {
+        keptLat = stableCenter.lat;
+        keptLng = stableCenter.lng;
+      }
+    }
     if (Math.abs(keptLat) > 85) keptLat = keptLat < 0 ? -85 : 85;
     if (Math.abs(keptLat - proposedLat) > 0.01 || Math.abs(shortestAngle(keptLng, proposedLng)) > 0.01) {
       patch.center = new maplibregl.LngLat(keptLng, keptLat);
@@ -413,15 +415,16 @@
           continue;
         }
         var lum = 0.2126 * pixels[i] + 0.7152 * pixels[i + 1] + 0.0722 * pixels[i + 2];
-        if (lum < 34) {
+        if (lum < 102) {
           pixels[i + 3] = 0;
           continue;
         }
-        var t = Math.max(0, Math.min(1, (lum - 34) / 180));
+        var t = Math.max(0, Math.min(1, (lum - 102) / 110));
+        t = t * t;
         pixels[i] = 255;
-        pixels[i + 1] = Math.round(170 + t * 74);
-        pixels[i + 2] = Math.round(51 + t * 159);
-        pixels[i + 3] = Math.round(night * (120 + t * 135));
+        pixels[i + 1] = Math.round(176 + t * 68);
+        pixels[i + 2] = Math.round(58 + t * 152);
+        pixels[i + 3] = Math.round(night * (70 + t * 185));
       }
     }
     ctx.putImageData(image, 0, 0);
@@ -501,15 +504,13 @@
       for (var x = 0; x < canvas.width; x += 1) {
         var lng = (x + 0.5) / canvas.width * 360 - 180;
         var elev = Math.asin(Math.max(-1, Math.min(1, solarSin(lat, lng, sun)))) * 180 / Math.PI;
-        var t = Math.max(0, Math.min(1, (1.8 - elev) / 7.2));
-        var opacity = t <= 0 ? 0 : 0.34 + t * 0.42;
+        var t = Math.max(0, Math.min(1, (8 - elev) / 16));
+        var opacity = t <= 0 ? 0 : t * t * (3 - 2 * t) * 0.64;
         var i = (y * canvas.width + x) * 4;
-        var rim = 0;
-        if (elev > -2.4 && elev < 3.2) rim = Math.max(0, 1 - Math.abs(elev - 0.3) / 2.8);
-        pixels[i] = Math.round(10 + rim * 196);
-        pixels[i + 1] = Math.round(26 + rim * 92);
-        pixels[i + 2] = Math.round(51 + rim * 18);
-        pixels[i + 3] = Math.round(Math.max(opacity, rim * 0.26) * 255);
+        pixels[i] = 8;
+        pixels[i + 1] = 18;
+        pixels[i + 2] = 36;
+        pixels[i + 3] = Math.round(opacity * 255);
       }
     }
     ctx.putImageData(image, 0, 0);
@@ -604,12 +605,17 @@
     if (!map || !map.setTerrain) return;
     try {
       if (!map.getSource("terrain")) return;
-      if (map.getPitch() < 5) {
-        if (map.getTerrain && map.getTerrain()) map.setTerrain(null);
+      var want = map.getPitch() >= 5;
+      if (!want) {
+        if (terrainOn || (map.getTerrain && map.getTerrain())) map.setTerrain(null);
+        terrainOn = false;
         return;
       }
+      if (terrainOn && map.getTerrain && map.getTerrain()) return;
       map.setTerrain({ source: "terrain", exaggeration: 1.35 });
+      terrainOn = true;
     } catch {
+      terrainOn = false;
       try { map.setTerrain(null); } catch { /* terrain stays off */ }
     }
   }
@@ -674,15 +680,15 @@
   function markBasemap() {
     var node = document.getElementById("map");
     if (node) node.dataset.basemap = basemap;
-    ["satellite", "explore", "palantir"].forEach(function (mode) {
+    ["satellite", "explore", "minimal"].forEach(function (mode) {
       var button = document.getElementById("mode-" + mode);
       if (button) button.setAttribute("aria-pressed", mode === basemap ? "true" : "false");
     });
     var note = document.querySelector("[data-testid='dev-basemap-note']");
     if (!note) return;
     if (basemap === "explore") note.textContent = "Explore map © OpenFreeMap, OpenMapTiles, OpenStreetMap.";
-    else if (basemap === "palantir") note.textContent = "Palantir map © OpenFreeMap, OpenMapTiles, OpenStreetMap.";
-    else note.textContent = "Satellite imagery © Esri, Maxar, Earthstar Geographics. Terrain from AWS Terrain Tiles. Night lights from NASA GIBS.";
+    else if (basemap === "minimal") note.textContent = "Minimal map © OpenFreeMap, OpenMapTiles, OpenStreetMap.";
+    else note.textContent = "Satellite imagery © Esri, Maxar, Earthstar Geographics. Labels © OpenFreeMap. Terrain from AWS Terrain Tiles. Night lights from NASA GIBS.";
   }
 
   function ensureQuakes() {
@@ -761,6 +767,7 @@
         stableRoll = map.getRoll ? map.getRoll() || 0 : 0;
         stableZoom = map.getZoom();
         stableCenter = { lng: loadedCenter.lng, lat: loadedCenter.lat };
+        terrainOn = false;
         commitProjection();
         applyTerrain();
         syncNight();
@@ -770,9 +777,22 @@
         orientStars();
         setReady(true);
       });
+      map.on("movestart", function (event) {
+        if (event && event.originalEvent) userGesture = true;
+      });
       map.on("move", orientStars);
       map.on("zoomend", syncNight);
-      map.on("moveend", paintSky);
+      map.on("moveend", function () {
+        userGesture = false;
+        if (!map) return;
+        var center = map.getCenter();
+        stableBearing = map.getBearing() || 0;
+        stablePitch = map.getPitch() || 0;
+        stableRoll = map.getRoll ? map.getRoll() || 0 : 0;
+        stableZoom = map.getZoom();
+        stableCenter = { lng: center.lng, lat: center.lat };
+        paintSky();
+      });
       map.on("rotate", orientStars);
       map.on("pitch", function () {
         orientStars();
@@ -829,7 +849,7 @@
     },
     syncTheme: function () {
       if (!map) return;
-      if (basemap === "explore" || basemap === "palantir") {
+      if (basemap === "explore" || basemap === "minimal") {
         VX.map.setBasemap(basemap, false);
         return;
       }
@@ -915,7 +935,7 @@
     },
     quakeCount: function () { return quakeData.features.length; },
     setBasemap: function (mode, animate) {
-      var next = mode === "explore" || mode === "palantir" ? mode : "satellite";
+      var next = mode === "explore" || mode === "minimal" || mode === "palantir" ? (mode === "palantir" ? "minimal" : mode) : "satellite";
       basemap = next;
       try { window.localStorage.setItem("visiox-basemap", basemap); } catch { /* storage blocked */ }
       markBasemap();
@@ -969,19 +989,6 @@
 
   function applyBasemapStyle(done) {
     if (!map) return;
-    if (basemap === "explore" && VX.data && VX.data.exploreUrl) {
-      fetch(VX.data.exploreUrl(), { mode: "cors" }).then(function (response) {
-        if (!response.ok) throw new Error("style");
-        return response.json();
-      }).then(function (style) {
-        map.setStyle(VX.data.withBuildings(style));
-        if (done) done();
-      }).catch(function () {
-        map.setStyle(VX.data.style("explore"));
-        if (done) done();
-      });
-      return;
-    }
     map.setStyle(VX.data.style(basemap));
     if (done) done();
   }
