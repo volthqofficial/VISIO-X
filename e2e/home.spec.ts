@@ -426,3 +426,46 @@ test("expanded sheet collapses after the feed is scrolled and dragged down", asy
   await page.mouse.up();
   await expect(sheet).not.toHaveAttribute("data-position", "EXPANDED");
 });
+
+test("round 12 map modes, night lights, and place directions", async ({ page }) => {
+  await page.goto(HOME);
+  await page.getByTestId("location-skip").click();
+  await expect(page.getByTestId("map")).toHaveAttribute("data-map-ready", "true");
+  await expect(page.getByTestId("map")).toHaveAttribute("data-basemap", "satellite");
+  await page.getByTestId("layers-button").click();
+  await expect(page.getByTestId("mode-satellite")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByTestId("mode-explore")).toBeVisible();
+  await expect(page.getByTestId("mode-palantir")).toBeVisible();
+  await expect(page.getByTestId("layer-usgs-earthquakes")).toHaveAttribute("aria-pressed", "false");
+  await expect(page.getByTestId("layer-eonet")).toHaveAttribute("aria-pressed", "false");
+  await page.getByTestId("mode-palantir").click();
+  await expect(page.getByTestId("map")).toHaveAttribute("data-basemap", "palantir");
+  await expect.poll(async () => page.evaluate(() => {
+    const raw = window.VisioX?.map?.raw as { getLayer?: (id: string) => unknown; isStyleLoaded?: () => boolean } | undefined;
+    return !!(raw && raw.isStyleLoaded && raw.isStyleLoaded() && raw.getLayer && raw.getLayer("boundary"));
+  })).toBe(true);
+  await page.getByTestId("mode-explore").click();
+  await expect(page.getByTestId("map")).toHaveAttribute("data-basemap", "explore");
+  await expect.poll(async () => page.evaluate(() => {
+    const raw = window.VisioX?.map?.raw as { getSource?: (id: string) => unknown; isStyleLoaded?: () => boolean } | undefined;
+    return !!(raw && raw.isStyleLoaded && raw.isStyleLoaded() && raw.getSource && raw.getSource("openmaptiles"));
+  })).toBe(true);
+  await page.getByTestId("mode-satellite").click();
+  await expect(page.getByTestId("map")).toHaveAttribute("data-basemap", "satellite");
+  await expect.poll(async () => page.evaluate(() => {
+    const raw = window.VisioX?.map?.raw as { getLayer?: (id: string) => unknown } | undefined;
+    return !!(raw && raw.getLayer && raw.getLayer("night-lights"));
+  })).toBe(true);
+  await page.locator("#layers-close").click();
+  await page.getByTestId("search-input").fill("Paris");
+  await expect(page.getByTestId("search-result").first()).toBeVisible();
+  await page.getByTestId("search-result").first().click();
+  await expect(page.getByTestId("place-detail")).toContainText("Paris");
+  await expect(page.getByTestId("place-directions")).toBeVisible();
+  await expect(page.getByTestId("place-coords")).toBeVisible();
+  await page.getByTestId("place-directions").click();
+  await expect(page.getByTestId("place-route")).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByTestId("place-route")).toContainText(/min|unavailable|route/i);
+  await page.getByTestId("place-close").click();
+  await expect(page.getByTestId("place-detail")).toBeHidden();
+});

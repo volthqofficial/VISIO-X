@@ -68,12 +68,27 @@
             <button type="button" class="vx-close" id="layers-close" aria-label="Close layers">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"></path></svg>
             </button>
+            <p class="layer-label">Map mode</p>
+            <div class="map-mode-cards" role="radiogroup" aria-label="Map mode">
+              <button type="button" class="map-mode-card" id="mode-satellite" data-testid="mode-satellite" data-basemap="satellite" aria-pressed="true">
+                <span class="map-mode-thumb map-mode-thumb--satellite" aria-hidden="true"></span>
+                <span>Satellite</span>
+              </button>
+              <button type="button" class="map-mode-card" id="mode-explore" data-testid="mode-explore" data-basemap="explore" aria-pressed="false">
+                <span class="map-mode-thumb map-mode-thumb--explore" aria-hidden="true"></span>
+                <span>Explore</span>
+              </button>
+              <button type="button" class="map-mode-card" id="mode-palantir" data-testid="mode-palantir" data-basemap="palantir" aria-pressed="false">
+                <span class="map-mode-thumb map-mode-thumb--palantir" aria-hidden="true"></span>
+                <span>Palantir</span>
+              </button>
+            </div>
             <p class="layer-label">Map view</p>
             <ul>
               <li><button type="button" id="view-globe" data-testid="view-globe" aria-pressed="true">Globe view</button></li>
               <li><button type="button" id="view-mercator" data-testid="view-mercator" aria-pressed="false">Standard map</button></li>
             </ul>
-            <p data-testid="dev-basemap-note">Satellite imagery © Esri, Maxar, Earthstar Geographics. Terrain from AWS Terrain Tiles.</p>
+            <p data-testid="dev-basemap-note">Satellite imagery © Esri, Maxar, Earthstar Geographics. Terrain from AWS Terrain Tiles. Night lights from NASA GIBS.</p>
             <ul>
               <li><button type="button" class="layer-toggle" id="layer-usgs" data-testid="layer-usgs-earthquakes" aria-pressed="false">Earthquakes M2.5+</button></li>
               <li><button type="button" class="layer-toggle" id="layer-eonet" data-testid="layer-eonet" data-live-layer="eonet" aria-pressed="false">Natural events</button></li>

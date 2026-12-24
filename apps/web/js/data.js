@@ -166,90 +166,30 @@
     place: function (id) {
       return LIVE_PLACES[id] || PLACES.filter(function (item) { return item.id === id; })[0] || null;
     },
-    style: function () {
-      var water = css("--vx-map-water") || "#07090c";
-      return {
-        version: 8,
-        name: "VISIO-X satellite",
-        sources: {
-          satellite: {
-            type: "raster",
-            tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"],
-            tileSize: 256,
-            maxzoom: 19,
-            attribution: "Esri, Maxar, Earthstar Geographics, and the GIS User Community",
-          },
-          labels: {
-            type: "raster",
-            tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}"],
-            tileSize: 256,
-            maxzoom: 19,
-            attribution: "Esri",
-          },
-          terrain: {
-            type: "raster-dem",
-            tiles: ["https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"],
-            encoding: "terrarium",
-            tileSize: 256,
-            maxzoom: 15,
-            attribution: "Terrain Tiles on AWS, from public elevation data",
-          },
-          poles: {
-            type: "geojson",
-            data: {
-              type: "FeatureCollection",
-              features: [
-                { type: "Feature", properties: { pole: "arctic" }, geometry: { type: "Polygon", coordinates: [[[-180, 84.5], [180, 84.5], [180, 90], [-180, 90], [-180, 84.5]]] } },
-                { type: "Feature", properties: { pole: "antarctic" }, geometry: { type: "Polygon", coordinates: [[[-180, -90], [180, -90], [180, -84.5], [-180, -84.5], [-180, -90]]] } },
-              ],
-            },
-          },
-          night: {
-            type: "geojson",
-            data: { type: "FeatureCollection", features: [] },
-          },
-          lights: {
-            type: "geojson",
-            data: { type: "FeatureCollection", features: [] },
-            attribution: "City lights",
-          },
-        },
-        sky: {
-          "sky-color": "#061018",
-          "horizon-color": "#7eb6ff",
-          "fog-color": "#0a1a2c",
-          "fog-ground-blend": 0.08,
-          "horizon-fog-blend": 0.45,
-          "sky-horizon-blend": 0.7,
-          "atmosphere-blend": 0.85,
-        },
-        layers: [
-          { id: "background", type: "background", paint: { "background-color": water } },
-          { id: "satellite", type: "raster", source: "satellite", paint: { "raster-fade-duration": 180 } },
-          { id: "labels", type: "raster", source: "labels", paint: { "raster-fade-duration": 180, "raster-opacity": 1 } },
-          {
-            id: "night-shade",
-            type: "fill",
-            source: "night",
-            layout: { visibility: "none" },
-            paint: { "fill-color": "#020617", "fill-opacity": 0.42 },
-          },
-          {
-            id: "polar-arctic",
-            type: "fill",
-            source: "poles",
-            filter: ["==", ["get", "pole"], "arctic"],
-            paint: { "fill-color": "#1c4e78", "fill-opacity": 0.96 },
-          },
-          {
-            id: "polar-antarctic",
-            type: "fill",
-            source: "poles",
-            filter: ["==", ["get", "pole"], "antarctic"],
-            paint: { "fill-color": "#e8eef2", "fill-opacity": 0.96 },
-          },
-        ],
-      };
+    remember: function (item) {
+      if (item && item.id) LIVE_PLACES[item.id] = item;
+      return item;
+    },
+    basemap: function () {
+      try {
+        var saved = window.localStorage.getItem("visiox-basemap");
+        if (saved === "explore" || saved === "palantir" || saved === "satellite") return saved;
+      } catch { /* storage blocked */ }
+      return "satellite";
+    },
+    style: function (mode) {
+      var next = mode || VX.data.basemap();
+      if (next === "palantir") return palantirStyle();
+      if (next === "explore") return exploreFallback();
+      return satelliteStyle();
+    },
+    exploreUrl: function () {
+      return themeName() === "light"
+        ? "https://tiles.openfreemap.org/styles/liberty"
+        : "https://tiles.openfreemap.org/styles/dark";
+    },
+    withBuildings: function (style) {
+      return withBuildings(style);
     },
     quakeColor: function () {
       return css("--vx-map-earthquake-minor") || "#F59E0B";
@@ -269,6 +209,183 @@
 
   function css(name) {
     return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  }
+
+  function themeName() {
+    return document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark";
+  }
+
+  function satelliteStyle() {
+    var water = css("--vx-map-water") || "#07090c";
+    return {
+      version: 8,
+      name: "VISIO-X satellite",
+      sources: {
+        satellite: {
+          type: "raster",
+          tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"],
+          tileSize: 256,
+          maxzoom: 19,
+          attribution: "Esri, Maxar, Earthstar Geographics, and the GIS User Community",
+        },
+        labels: {
+          type: "raster",
+          tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}"],
+          tileSize: 256,
+          maxzoom: 19,
+          attribution: "Esri",
+        },
+        terrain: {
+          type: "raster-dem",
+          tiles: ["https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"],
+          encoding: "terrarium",
+          tileSize: 256,
+          maxzoom: 15,
+          attribution: "Terrain Tiles on AWS, from public elevation data",
+        },
+        poles: {
+          type: "geojson",
+          data: {
+            type: "FeatureCollection",
+            features: [
+              { type: "Feature", properties: { pole: "arctic" }, geometry: { type: "Polygon", coordinates: [[[-180, 84.5], [180, 84.5], [180, 90], [-180, 90], [-180, 84.5]]] } },
+              { type: "Feature", properties: { pole: "antarctic" }, geometry: { type: "Polygon", coordinates: [[[-180, -90], [180, -90], [180, -84.5], [-180, -84.5], [-180, -90]]] } },
+            ],
+          },
+        },
+        night: {
+          type: "geojson",
+          data: { type: "FeatureCollection", features: [] },
+        },
+        nightlights: {
+          type: "raster",
+          tiles: ["nightlights://{z}/{y}/{x}"],
+          tileSize: 256,
+          maxzoom: 8,
+          attribution: "NASA GIBS VIIRS Black Marble",
+        },
+      },
+      sky: {
+        "sky-color": "#061018",
+        "horizon-color": "#7eb6ff",
+        "fog-color": "#0a1a2c",
+        "fog-ground-blend": 0.08,
+        "horizon-fog-blend": 0.45,
+        "sky-horizon-blend": 0.7,
+        "atmosphere-blend": 0.85,
+      },
+      layers: [
+        { id: "background", type: "background", paint: { "background-color": water } },
+        { id: "satellite", type: "raster", source: "satellite", paint: { "raster-fade-duration": 180 } },
+        {
+          id: "night-shade",
+          type: "fill",
+          source: "night",
+          layout: { visibility: "none" },
+          paint: { "fill-color": "#0A1A33", "fill-opacity": 0.42 },
+        },
+        {
+          id: "night-lights",
+          type: "raster",
+          source: "nightlights",
+          paint: { "raster-opacity": 1, "raster-fade-duration": 0, "raster-resampling": "linear" },
+        },
+        { id: "labels", type: "raster", source: "labels", paint: { "raster-fade-duration": 180, "raster-opacity": 1 } },
+        {
+          id: "polar-arctic",
+          type: "fill",
+          source: "poles",
+          filter: ["==", ["get", "pole"], "arctic"],
+          paint: { "fill-color": "#1c4e78", "fill-opacity": 0.96 },
+        },
+        {
+          id: "polar-antarctic",
+          type: "fill",
+          source: "poles",
+          filter: ["==", ["get", "pole"], "antarctic"],
+          paint: { "fill-color": "#e8eef2", "fill-opacity": 0.96 },
+        },
+      ],
+    };
+  }
+
+  function vectorSource() {
+    return {
+      openmaptiles: {
+        type: "vector",
+        url: "https://tiles.openfreemap.org/planet",
+        attribution: "OpenFreeMap © OpenMapTiles © OpenStreetMap",
+      },
+    };
+  }
+
+  function buildingLayer(color) {
+    return {
+      id: "building-3d",
+      type: "fill-extrusion",
+      source: "openmaptiles",
+      "source-layer": "building",
+      minzoom: 14,
+      paint: {
+        "fill-extrusion-color": color,
+        "fill-extrusion-height": ["coalesce", ["get", "render_height"], ["get", "height"], 12],
+        "fill-extrusion-base": ["coalesce", ["get", "render_min_height"], ["get", "min_height"], 0],
+        "fill-extrusion-opacity": 0.85,
+      },
+    };
+  }
+
+  function withBuildings(style) {
+    if (!style || !style.layers) return style;
+    var copy = JSON.parse(JSON.stringify(style));
+    var has = copy.layers.some(function (layer) { return layer.type === "fill-extrusion"; });
+    if (!has) copy.layers.push(buildingLayer(themeName() === "light" ? "#d9cfc0" : "#2a3340"));
+    return copy;
+  }
+
+  function exploreFallback() {
+    var light = themeName() === "light";
+    return {
+      version: 8,
+      name: "VISIO-X explore",
+      glyphs: "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
+      sources: vectorSource(),
+      layers: [
+        { id: "background", type: "background", paint: { "background-color": light ? "#f2efe9" : "#0e141b" } },
+        { id: "landcover", type: "fill", source: "openmaptiles", "source-layer": "landcover", paint: { "fill-color": light ? "#d7e4c8" : "#1a2830", "fill-opacity": 0.7 } },
+        { id: "park", type: "fill", source: "openmaptiles", "source-layer": "park", paint: { "fill-color": light ? "#cfe6c3" : "#173028", "fill-opacity": 0.8 } },
+        { id: "water", type: "fill", source: "openmaptiles", "source-layer": "water", paint: { "fill-color": light ? "#aad3df" : "#0b1c2c" } },
+        { id: "road", type: "line", source: "openmaptiles", "source-layer": "transportation", paint: { "line-color": light ? "#ffffff" : "#3a4654", "line-width": ["interpolate", ["linear"], ["zoom"], 5, 0.4, 12, 1.6, 16, 4] } },
+        { id: "building", type: "fill", source: "openmaptiles", "source-layer": "building", minzoom: 13, paint: { "fill-color": light ? "#e4ddd2" : "#1b2430", "fill-opacity": 0.9 } },
+        buildingLayer(light ? "#d9cfc0" : "#2c3848"),
+        { id: "place", type: "symbol", source: "openmaptiles", "source-layer": "place", layout: { "text-field": ["get", "name"], "text-font": ["Noto Sans Regular"], "text-size": ["interpolate", ["linear"], ["zoom"], 3, 11, 8, 14] }, paint: { "text-color": light ? "#3a414a" : "#d5dde6", "text-halo-color": light ? "#f2efe9" : "#0e141b", "text-halo-width": 1.2 } },
+        { id: "poi", type: "symbol", source: "openmaptiles", "source-layer": "poi", minzoom: 14, layout: { "text-field": ["get", "name"], "text-font": ["Noto Sans Regular"], "text-size": 11 }, paint: { "text-color": light ? "#5c6570" : "#9aa8b5", "text-halo-color": light ? "#f2efe9" : "#0e141b", "text-halo-width": 1 } },
+      ],
+    };
+  }
+
+  function palantirStyle() {
+    var light = themeName() === "light";
+    var bg = light ? "#F4F6F8" : "#090D12";
+    var land = light ? "#E8ECF0" : "#141B24";
+    var water = light ? "#D5DCE3" : "#0C1218";
+    var road = light ? "#FFFFFF" : "#2A3544";
+    var line = light ? "#9AA3AD" : "#3A4656";
+    var label = light ? "#3A414A" : "#C5CDD6";
+    return {
+      version: 8,
+      name: "VISIO-X palantir",
+      glyphs: "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
+      sources: vectorSource(),
+      layers: [
+        { id: "background", type: "background", paint: { "background-color": bg } },
+        { id: "landcover", type: "fill", source: "openmaptiles", "source-layer": "landcover", paint: { "fill-color": land, "fill-opacity": 0.55 } },
+        { id: "water", type: "fill", source: "openmaptiles", "source-layer": "water", paint: { "fill-color": water } },
+        { id: "boundary", type: "line", source: "openmaptiles", "source-layer": "boundary", filter: ["<=", ["get", "admin_level"], 4], paint: { "line-color": line, "line-width": ["interpolate", ["linear"], ["zoom"], 2, 0.4, 8, 1.1] } },
+        { id: "road", type: "line", source: "openmaptiles", "source-layer": "transportation", filter: ["in", ["get", "class"], ["literal", ["motorway", "trunk", "primary", "secondary"]]], paint: { "line-color": road, "line-width": ["interpolate", ["linear"], ["zoom"], 5, 0.5, 12, 1.8, 16, 3.4] } },
+        { id: "place", type: "symbol", source: "openmaptiles", "source-layer": "place", filter: ["in", ["get", "class"], ["literal", ["country", "city", "town"]]], layout: { "text-field": ["get", "name"], "text-font": ["Noto Sans Regular"], "text-size": ["interpolate", ["linear"], ["zoom"], 2, 10, 8, 13] }, paint: { "text-color": label, "text-halo-color": bg, "text-halo-width": 1.1 } },
+      ],
+    };
   }
 
   function wait(ms) {
