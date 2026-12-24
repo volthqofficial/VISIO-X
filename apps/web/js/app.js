@@ -183,7 +183,94 @@
       sheet: "HALF",
       results: state.results.some(function (result) { return result.id === id; }) ? state.results : [item],
     });
+    if (VX.search && VX.search.setOpen) VX.search.setOpen(false);
     setStatus(null, "");
+  };
+
+  VX.selectLivePlace = function (feature) {
+    if (!feature) return;
+    var props = feature.properties || {};
+    var coords = feature.geometry && feature.geometry.coordinates ? feature.geometry.coordinates : null;
+    if (!coords && feature.lngLat) coords = [feature.lngLat.lng, feature.lngLat.lat];
+    if (!coords) return;
+    var title = props.title || props.name || props.place || props.eventname || "Live point";
+    var item = VX.data.remember({
+      id: "vx:place:live:" + (props.id || title) + ":" + Number(coords[0]).toFixed(4) + "," + Number(coords[1]).toFixed(4),
+      title: title,
+      category: props.provider || props.category || "Live",
+      center: [Number(coords[0]), Number(coords[1])],
+      country_code: "",
+      country_name: props.country || "",
+      summary: title,
+      provenance: {
+        provider: props.provider || "live",
+        licence: "Provider feed",
+        attribution: props.provider || "Live map point",
+        retrieved_at: new Date().toISOString(),
+        freshness: "live",
+        coverage: "view",
+        is_mock: false,
+      },
+    });
+    VX.selectPlace(item.id);
+  };
+
+  VX.closePlace = function () {
+    var state = VX.getState();
+    if (VX.clearRoute) VX.clearRoute();
+    VX.patch({
+      selectedId: null,
+      discovery: state.query ? "SEARCH" : (state.permission === "GRANTED" ? "LOCAL" : "GLOBAL"),
+    });
+  };
+
+  function routeOrigin() {
+    var state = VX.getState();
+    if (state.permission === "GRANTED" && state.userLocation) {
+      return { lat: state.userLocation[1], lon: state.userLocation[0] };
+    }
+    return { lat: 18.4655, lon: -66.1057 };
+  }
+
+  VX.requestDirections = function (place) {
+    if (!place || !place.center) return;
+    var keys = window.VISIOX_KEYS || {};
+    var key = keys.TOMTOM_API_KEY ? String(keys.TOMTOM_API_KEY) : "";
+    var from = routeOrigin();
+    var toLat = Number(place.center[1]);
+    var toLon = Number(place.center[0]);
+    if (!key || !isFinite(toLat) || !isFinite(toLon)) {
+      if (VX.search && VX.search.setRoute) VX.search.setRoute(place.id, "Directions are unavailable.");
+      return;
+    }
+    if (VX.search && VX.search.setRoute) VX.search.setRoute(place.id, "Finding a route.");
+    var url = "https://api.tomtom.com/routing/1/calculateRoute/" + from.lat + "," + from.lon + ":" + toLat + "," + toLon + "/json?key=" + encodeURIComponent(key);
+    fetch(url).then(function (response) {
+      if (!response.ok) throw new Error("route");
+      return response.json();
+    }).then(function (body) {
+      var route = body && body.routes && body.routes[0];
+      var points = route && route.legs && route.legs[0] && route.legs[0].points;
+      if (!route || !points || !points.length) throw new Error("route");
+      var coordinates = points.map(function (point) { return [point.longitude, point.latitude]; });
+      if (VX.map && VX.map.showRoute) VX.map.showRoute(coordinates);
+      var summary = route.summary || {};
+      var meters = Number(summary.lengthInMeters) || 0;
+      var seconds = Number(summary.travelTimeInSeconds) || 0;
+      var distance = meters >= 1000 ? (meters / 1000).toFixed(meters >= 10000 ? 0 : 1) + " km" : Math.round(meters) + " m";
+      var minutes = Math.max(1, Math.round(seconds / 60));
+      var eta = minutes >= 60 ? Math.floor(minutes / 60) + " h " + (minutes % 60) + " min" : minutes + " min";
+      if (VX.search && VX.search.setRoute) VX.search.setRoute(place.id, eta + " · " + distance);
+    }).catch(function () {
+      if (VX.map && VX.map.clearRoute) VX.map.clearRoute();
+      if (VX.search && VX.search.setRoute) VX.search.setRoute(place.id, "No driving route from the default origin.");
+    });
+  };
+
+  VX.clearRoute = function () {
+    if (VX.map && VX.map.clearRoute) VX.map.clearRoute();
+    var selected = VX.getState().selectedId;
+    if (VX.search && VX.search.setRoute) VX.search.setRoute(selected, "");
   };
 
   function toggleQuakes() {
@@ -348,6 +435,12 @@
   });
   document.getElementById("layers-close").addEventListener("click", function () { setLayersOpen(false); });
   document.getElementById("layer-backdrop").addEventListener("click", function () { setLayersOpen(false); });
+  document.querySelectorAll(".map-mode-card").forEach(function (button) {
+    button.addEventListener("click", function () {
+      var mode = button.getAttribute("data-basemap");
+      if (VX.map && VX.map.setBasemap) VX.map.setBasemap(mode, true);
+    });
+  });
   document.getElementById("view-globe").addEventListener("click", function () {
     VX.map.setProjection("globe", true);
     window.setTimeout(syncYou, 220);
