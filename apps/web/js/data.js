@@ -211,7 +211,7 @@
           lights: {
             type: "geojson",
             data: { type: "FeatureCollection", features: [] },
-            attribution: "NASA GIBS VIIRS Black Marble",
+            attribution: "City lights",
           },
         },
         sky: {

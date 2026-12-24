@@ -350,149 +350,127 @@
     return { lat: decl / rad, lng: lng };
   }
 
-  function nightPolygon(date) {
-    var sun = sunPoint(date || new Date());
-    var ring = [];
-    var lat1 = sun.lat * Math.PI / 180;
-    var lng1 = sun.lng * Math.PI / 180;
-    for (var i = 0; i <= 72; i += 1) {
-      var bearing = (i / 72) * Math.PI * 2;
-      var lat2 = Math.asin(Math.sin(lat1) * Math.cos(Math.PI / 2) + Math.cos(lat1) * Math.sin(Math.PI / 2) * Math.cos(bearing));
-      var lng2 = lng1 + Math.atan2(Math.sin(bearing) * Math.sin(Math.PI / 2) * Math.cos(lat1), Math.cos(Math.PI / 2) - Math.sin(lat1) * Math.sin(lat2));
-      ring.push([((lng2 * 180 / Math.PI + 540) % 360) - 180, lat2 * 180 / Math.PI]);
-    }
-    return { type: "FeatureCollection", features: [{ type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [ring] } }] };
-  }
-
-  function isNight(lat, lng, sun) {
+  function solarSin(lat, lng, sun) {
     var rad = Math.PI / 180;
-    var p1 = lat * rad;
-    var p2 = sun.lat * rad;
-    var dl = (lng - sun.lng) * rad;
-    var cos = Math.sin(p1) * Math.sin(p2) + Math.cos(p1) * Math.cos(p2) * Math.cos(dl);
-    return cos < 0;
+    return Math.sin(lat * rad) * Math.sin(sun.lat * rad) + Math.cos(lat * rad) * Math.cos(sun.lat * rad) * Math.cos((lng - sun.lng) * rad);
   }
 
-  var lightsBuilt = false;
-  function maskNightLights() {
-    if (!map || lightsBuilt || document.documentElement.getAttribute("data-theme") === "light") return;
-    lightsBuilt = true;
-    var z = 1;
-    var n = 2;
+  var shadeCache = "";
+  var shadeStamp = "";
+  function nightShadeUrl(date) {
+    var when = date || new Date();
+    var stamp = when.toISOString().slice(0, 16);
+    if (shadeCache && shadeStamp === stamp) return shadeCache;
+    var sun = sunPoint(when);
     var canvas = document.createElement("canvas");
-    canvas.width = 256 * n;
-    canvas.height = 256 * n;
+    canvas.width = 1440;
+    canvas.height = 720;
     var ctx = canvas.getContext("2d");
-    if (!ctx) return;
-    var pending = n * n;
-    var sun = sunPoint(new Date());
-    function finishOne() {
-      pending -= 1;
-      if (pending > 0 || !map) return;
-      var image = ctx.getImageData(0, 0, canvas.width, canvas.height);
-      var pixels = image.data;
-      for (var y = 0; y < canvas.height; y += 1) {
-        var merc = Math.PI * (1 - 2 * (y + 0.5) / canvas.height);
-        var lat = Math.atan(Math.sinh(merc)) * 180 / Math.PI;
-        for (var x = 0; x < canvas.width; x += 1) {
-          var lng = (x + 0.5) / canvas.width * 360 - 180;
-          var i = (y * canvas.width + x) * 4;
-          if (!isNight(lat, lng, sun) || pixels[i] + pixels[i + 1] + pixels[i + 2] < 28) pixels[i + 3] = 0;
-        }
+    if (!ctx) return "";
+    var image = ctx.createImageData(canvas.width, canvas.height);
+    var pixels = image.data;
+    for (var y = 0; y < canvas.height; y += 1) {
+      var lat = 90 - (y + 0.5) / canvas.height * 180;
+      for (var x = 0; x < canvas.width; x += 1) {
+        var lng = (x + 0.5) / canvas.width * 360 - 180;
+        var elev = Math.asin(Math.max(-1, Math.min(1, solarSin(lat, lng, sun)))) * 180 / Math.PI;
+        var t = Math.max(0, Math.min(1, (4 - elev) / 15));
+        var opacity = t <= 0 ? 0 : 0.12 + t * 0.5;
+        var i = (y * canvas.width + x) * 4;
+        pixels[i] = 5;
+        pixels[i + 1] = 8;
+        pixels[i + 2] = 15;
+        pixels[i + 3] = Math.round(opacity * 255);
       }
-      ctx.putImageData(image, 0, 0);
-      var flat = document.createElement("canvas");
-      flat.width = 360;
-      flat.height = 180;
-      var flatCtx = flat.getContext("2d");
-      if (!flatCtx) return;
-      var out = flatCtx.createImageData(flat.width, flat.height);
-      for (var fy = 0; fy < flat.height; fy += 1) {
-        var flatLat = 85.0511 - (fy + 0.5) / flat.height * 170.1022;
-        var mercY = (1 - Math.log(Math.tan(Math.PI / 4 + flatLat * Math.PI / 360)) / Math.PI) / 2;
-          var sampleY = Math.max(0, Math.min(canvas.height - 1, Math.floor(mercY * canvas.height)));
-        for (var fx = 0; fx < flat.width; fx += 1) {
-          var sampleX = Math.floor((fx + 0.5) / flat.width * canvas.width);
-          var si = (sampleY * canvas.width + sampleX) * 4;
-          var di = (fy * flat.width + fx) * 4;
-          out.data[di] = pixels[si];
-          out.data[di + 1] = pixels[si + 1];
-          out.data[di + 2] = pixels[si + 2];
-          out.data[di + 3] = pixels[si + 3];
-        }
-      }
-      flatCtx.putImageData(out, 0, 0);
-      var url = flat.toDataURL("image/png");
-      var shade = document.createElement("canvas");
-      shade.width = 360;
-      shade.height = 180;
-      var shadeCtx = shade.getContext("2d");
-      if (shadeCtx) {
-        var shadeImage = shadeCtx.createImageData(shade.width, shade.height);
-        for (var sy = 0; sy < shade.height; sy += 1) {
-          var shadeLat = 85.0511 - (sy + 0.5) / shade.height * 170.1022;
-          for (var sx = 0; sx < shade.width; sx += 1) {
-            var shadeLng = (sx + 0.5) / shade.width * 360 - 180;
-            var shadeIndex = (sy * shade.width + sx) * 4;
-            var rad = Math.PI / 180;
-            var cos = Math.sin(shadeLat * rad) * Math.sin(sun.lat * rad) + Math.cos(shadeLat * rad) * Math.cos(sun.lat * rad) * Math.cos((shadeLng - sun.lng) * rad);
-            var night = Math.max(0, Math.min(1, (0.08 - cos) / 0.22));
-            shadeImage.data[shadeIndex] = 2;
-            shadeImage.data[shadeIndex + 1] = 6;
-            shadeImage.data[shadeIndex + 2] = 23;
-            shadeImage.data[shadeIndex + 3] = Math.round(night * 150);
-          }
-        }
-        shadeCtx.putImageData(shadeImage, 0, 0);
-      }
-      var shadeUrl = shade.toDataURL("image/png");
-      var coordinates = [[-180, 85.0511], [180, 85.0511], [180, -85.0511], [-180, -85.0511]];
-      try {
-        if (map.getSource("lights-mask")) map.getSource("lights-mask").updateImage({ url: url, coordinates: coordinates });
-        else {
-          map.addSource("lights-mask", { type: "image", url: url, coordinates: coordinates });
-          map.addLayer({ id: "night-lights-mask", type: "raster", source: "lights-mask", paint: { "raster-opacity": 0.95, "raster-fade-duration": 0 } });
-        }
-        if (map.getSource("night-mask")) map.getSource("night-mask").updateImage({ url: shadeUrl, coordinates: coordinates });
-        else {
-          map.addSource("night-mask", { type: "image", url: shadeUrl, coordinates: coordinates });
-          map.addLayer({ id: "night-shade-mask", type: "raster", source: "night-mask", paint: { "raster-opacity": 1, "raster-fade-duration": 0 } }, "night-lights-mask");
-        }
-        if (map.getLayer("night-lights")) map.setLayoutProperty("night-lights", "visibility", "none");
-        if (map.getLayer("night-shade")) map.setLayoutProperty("night-shade", "visibility", "none");
-        var hideNow = document.documentElement.getAttribute("data-theme") === "light" || map.getZoom() > 6;
-        if (map.getLayer("night-lights-mask")) map.setLayoutProperty("night-lights-mask", "visibility", hideNow ? "none" : "visible");
-        if (map.getLayer("night-shade-mask")) map.setLayoutProperty("night-shade-mask", "visibility", hideNow ? "none" : "visible");
-      } catch { /* the style may have changed while tiles arrived */ }
     }
-    for (var ty = 0; ty < n; ty += 1) {
-      for (var tx = 0; tx < n; tx += 1) {
-        (function (tileX, tileY) {
-          var img = new Image();
-          img.crossOrigin = "anonymous";
-          img.onload = function () {
-            ctx.drawImage(img, tileX * 256, tileY * 256);
-            finishOne();
-          };
-          img.onerror = finishOne;
-          img.src = "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_Black_Marble/default/2016-01-01/GoogleMapsCompatible_Level8/" + z + "/" + tileY + "/" + tileX + ".png";
-        })(tx, ty);
-      }
+    ctx.putImageData(image, 0, 0);
+    shadeCache = canvas.toDataURL("image/png");
+    shadeStamp = stamp;
+    return shadeCache;
+  }
+
+  var CITY_LIGHTS = [
+    [ -74.006, 40.713 ], [ -118.244, 34.052 ], [ -87.63, 41.878 ], [ -95.37, 29.76 ], [ -122.419, 37.775 ],
+    [ -99.133, 19.433 ], [ -46.633, -23.55 ], [ -58.382, -34.604 ], [ -77.043, -12.046 ], [ -0.128, 51.507 ],
+    [ 2.352, 48.857 ], [ 13.405, 52.52 ], [ -3.704, 40.417 ], [ 12.496, 41.903 ], [ 37.618, 55.756 ],
+    [ 31.236, 30.044 ], [ 28.979, 41.008 ], [ 55.271, 25.205 ], [ 72.878, 19.076 ], [ 77.209, 28.614 ],
+    [ 88.364, 22.573 ], [ 103.82, 1.352 ], [ 100.502, 13.756 ], [ 106.846, -6.208 ], [ 114.17, 22.32 ],
+    [ 121.474, 31.23 ], [ 116.407, 39.904 ], [ 139.692, 35.69 ], [ 126.978, 37.567 ], [ 151.209, -33.869 ],
+    [ 144.963, -37.814 ], [ 3.379, 6.524 ], [ 18.424, -33.925 ], [ 36.822, -1.292 ], [ -79.383, 43.653 ],
+  ];
+
+  function nightLights(date) {
+    var sun = sunPoint(date || new Date());
+    return {
+      type: "FeatureCollection",
+      features: CITY_LIGHTS.filter(function (city) {
+        return solarSin(city[1], city[0], sun) < Math.sin(-1 * Math.PI / 180);
+      }).map(function (city) {
+        return { type: "Feature", properties: {}, geometry: { type: "Point", coordinates: city } };
+      }),
+    };
+  }
+
+  function ensureNightLayers() {
+    if (!map || map.getLayer("night-shade-soft")) return;
+    var coordinates = [[-180, 85.0511], [180, 85.0511], [180, -85.0511], [-180, -85.0511]];
+    var url = nightShadeUrl(new Date());
+    if (!url) return;
+    if (map.getSource("night-soft")) map.getSource("night-soft").updateImage({ url: url, coordinates: coordinates });
+    else map.addSource("night-soft", { type: "image", url: url, coordinates: coordinates });
+    map.addLayer({
+      id: "night-shade-soft",
+      type: "raster",
+      source: "night-soft",
+      paint: { "raster-opacity": 1, "raster-fade-duration": 0, "raster-resampling": "linear" },
+    });
+    if (!map.getLayer("city-light-halo")) {
+      map.addLayer({
+        id: "city-light-halo",
+        type: "circle",
+        source: "lights",
+        paint: {
+          "circle-radius": ["interpolate", ["linear"], ["zoom"], 1, 7, 5, 16],
+          "circle-color": "#FFB347",
+          "circle-blur": 0.9,
+          "circle-opacity": 0.55,
+        },
+      });
+    }
+    if (!map.getLayer("city-light-core")) {
+      map.addLayer({
+        id: "city-light-core",
+        type: "circle",
+        source: "lights",
+        paint: {
+          "circle-radius": ["interpolate", ["linear"], ["zoom"], 1, 2.2, 5, 5],
+          "circle-color": "#FFD27D",
+          "circle-blur": 0.35,
+          "circle-opacity": 0.95,
+        },
+      });
     }
   }
 
   function syncNight() {
-    if (!map || !map.getSource("night")) return;
-    var light = document.documentElement.getAttribute("data-theme") === "light";
-    var close = map.getZoom() > 6;
-    var hide = light || close;
+    if (!map || !map.getSource("night") || !map.getSource("lights")) return;
+    var hide = document.documentElement.getAttribute("data-theme") === "light";
     try {
-      map.getSource("night").setData(nightPolygon(new Date()));
+      ensureNightLayers();
+      window.setTimeout(function () {
+        if (!map || !map.getSource("night-soft")) return;
+        try {
+          map.getSource("night-soft").updateImage({
+            url: nightShadeUrl(new Date()),
+            coordinates: [[-180, 85.0511], [180, 85.0511], [180, -85.0511], [-180, -85.0511]],
+          });
+        } catch { /* style can reload while the shade updates */ }
+      }, 0);
+      map.getSource("lights").setData(nightLights(new Date()));
+      if (map.getLayer("night-shade-soft")) map.setLayoutProperty("night-shade-soft", "visibility", hide ? "none" : "visible");
+      if (map.getLayer("city-light-halo")) map.setLayoutProperty("city-light-halo", "visibility", hide ? "none" : "visible");
+      if (map.getLayer("city-light-core")) map.setLayoutProperty("city-light-core", "visibility", hide ? "none" : "visible");
       if (map.getLayer("night-shade")) map.setLayoutProperty("night-shade", "visibility", "none");
-      if (map.getLayer("night-lights")) map.setLayoutProperty("night-lights", "visibility", "none");
-      if (map.getLayer("night-lights-mask")) map.setLayoutProperty("night-lights-mask", "visibility", hide ? "none" : "visible");
-      if (map.getLayer("night-shade-mask")) map.setLayoutProperty("night-shade-mask", "visibility", hide ? "none" : "visible");
-      if (!hide) window.setTimeout(maskNightLights, 20000);
     } catch { /* style can reload while the terminator updates */ }
   }
 
@@ -692,7 +670,6 @@
         map.setStyle(VX.data.style());
         map.once("style.load", function () {
           if (canvas._vxStyle !== token) return;
-          lightsBuilt = false;
           commitProjection();
           applyTerrain();
           syncNight();
